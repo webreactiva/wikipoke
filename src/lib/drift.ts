@@ -258,13 +258,16 @@ function movedCitations(
 ): MovedCitation[] {
   const citations = pageCitations(page.body, page.rel, wikiDir, root);
   if (!citations.length) return [];
-  const lines = page.raw.split("\n");
+  // The body is the end of the file, so a citation's index into it places it on a line of the
+  // file. Not a search for its text: `a.ts:2` is the start of `a.ts:20` on an older line (#50).
+  const start = page.raw.length - page.body.length;
+  const lineOf = (at: number): number => page.raw.slice(0, start + at).split("\n").length - 1;
   const origins = blame(root, relative(root, page.path), ref);
   const moved: MovedCitation[] = [];
   for (const cite of citations) {
     // ponytail: dates the line, not the number — an edit elsewhere on the line re-dates the
     // citation too. Per-citation history (`git log -L`) if that ever hides a real move.
-    const origin = origins[lines.findIndex((line) => line.includes(cite.raw))];
+    const origin = origins[lineOf(cite.at)];
     if (!origin || !changesFor(origin).includes(cite.path)) continue;
     const now = lineNow(hunksFor(origin, cite.path), cite.line);
     if (now !== cite.line) moved.push({ raw: cite.raw, now });
