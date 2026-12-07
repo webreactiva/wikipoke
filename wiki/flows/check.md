@@ -7,10 +7,10 @@ sources:
   - src/lib/drift.ts
   - src/lib/coverage.ts
   - src/lib/lint.ts
-synced: 9305eff
-sources_key: da46634c4471
+synced: 9c1aa05
+sources_key: 3a9537b84c0c
 generated: { by: claude-code/claude-haiku-5-5, at: 2026-10-15T11:39:03Z }
-verified: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
+verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 trigger: a person, CI, or the notifier a hook runs
 related:
   - ../components/checks.md

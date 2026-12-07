@@ -11,13 +11,15 @@ sources:
   - src/atlas/web/index.html
   - src/atlas/web/tsconfig.json
   - scripts/build.ts
-synced: ee3921c
+synced: 9c1aa05
+sources_key: 91fadbba861f
 related:
   - ../architecture.md
   - ./cli.md
   - ../decisions/cli-read-only.md
   - ../decisions/own-viewer.md
   - ../concepts/file-ownership.md
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 ---
 
 The atlas is the wiki put in a browser, for people. Besides the installer, it is the one part of
@@ -34,7 +36,7 @@ has its own: [the wiki ships its own viewer](../decisions/own-viewer.md).
         --out <dir>                  no --out
                  ▼                       ▼
      export.ts exportSite()      serve.ts serve()  127.0.0.1:4747
-      │ writeAssets(dir)          │ GET /wiki.js · /wiki.json  ← snapshot() on every request
+      │ writeAssets(dir)          │ GET /wiki.js · /wiki.json  ← one snapshot, kept in memory
       │ wiki.js  (live: false)    │ GET /code/<tracked file>
       ▼                           │ GET /events  ← fs.watch(wiki/) → "change"
    a folder to publish            ▼
@@ -70,22 +72,31 @@ published or opened from disk.
 
 ## Live: served on this machine, and only to it
 
-`wikipoke atlas` serves the page on `127.0.0.1`, rebuilding the snapshot on every request the way
-`check` recomputes on every run — there is no cache to invalidate (`src/atlas/serve.ts:102`). A
+`wikipoke atlas` serves the page on `127.0.0.1` and keeps one snapshot in memory
+(`src/atlas/serve.ts:44`). Loading the page (`/wiki.js`) builds it afresh, the way `check`
+recomputes on every run; an open tab refetching after a change (`/wiki.json`) gets the one in
+memory (`src/atlas/serve.ts:131`). A build that throws keeps the last snapshot that built. Until
+`9c1aa05` every request built its own: a snapshot runs `drift`, whose `git` calls are synchronous,
+so on a few hundred pages one build took seconds and blocked every other request, `atlas.css`
+included, and a change in the wiki made every open tab rebuild at once (#51). A
 taken port moves it to the next one, up to twenty tries; a port asked for with `--port` fails
-instead of moving (`src/atlas/serve.ts:44`).
+instead of moving (`src/atlas/serve.ts:58`).
 
 The server holds the repository's source, so it is guarded three ways. A request whose `Host` is
 not `127.0.0.1`, `localhost` or `[::1]` is refused, which stops a site that rebinds its own name to
-the loopback address from reading the code (`src/atlas/serve.ts:31`). Anything but `GET` and
-`HEAD` gets a 405 (`src/atlas/serve.ts:91`). A cited file under `/code/` is served only when git
-tracks that exact path, which keeps `..` and untracked secrets out (`src/atlas/serve.ts:113`).
+the loopback address from reading the code (`src/atlas/serve.ts:34`). Anything but `GET` and
+`HEAD` gets a 405 (`src/atlas/serve.ts:119`). A cited file under `/code/` is served only when git
+tracks that exact path, which keeps `..` and untracked secrets out (`src/atlas/serve.ts:147`), and
+only when its real path, links resolved, is still inside the repository and is a file
+(`src/atlas/serve.ts:148`). A tracked symlink is a name git tracks too, and a cloned repository can
+carry one that leads to `/etc/hosts`; before `9c1aa05` `/code/` followed it (#51).
 
-It watches the wiki directory, not the code (`src/atlas/serve.ts:59`). A change is debounced for
-150 ms and pushed to every open page as a server-sent event; the page refetches `wiki.json` and
-redraws where it was (`src/atlas/web/atlas.js:548`), so an ingest pass can be watched landing page
-by page. An edit to the code shows up only as a stale page on the next redraw, because nothing
-watches the code.
+It watches the wiki directory, not the code (`src/atlas/serve.ts:73`). A change is debounced for
+150 ms, the snapshot is rebuilt once, if one was ever built, and only then every open page is told
+by a server-sent event (`src/atlas/serve.ts:77`); the page refetches `wiki.json`, which is that
+snapshot, and redraws where it was (`src/atlas/web/atlas.js:548`), so an ingest pass can be watched
+landing page by page. Nothing watches the code: an edit to it shows up as a stale page after the
+next change in the wiki, or when the page is reloaded.
 
 ## Exported: a folder, and where citations point
 

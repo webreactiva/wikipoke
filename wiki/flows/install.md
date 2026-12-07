@@ -6,10 +6,10 @@ sources:
   - src/lib/install.ts
   - src/bin/wikipoke.ts
   - src/lib/setup.ts
-synced: 9305eff
+synced: 9c1aa05
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
-sources_key: eb93eaa5990e
-verified: { by: claude-code/claude-haiku-5-5, at: 2026-10-15T11:38:58Z }
+sources_key: 7d7683fdc7ce
+verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 trigger: wikipoke init, update, hooks add|remove, uninstall
 related:
   - ../components/install.md
@@ -83,11 +83,11 @@ wikipoke update
 ```
 
 After an upgrade, in place of `init` and then `hooks add` by hand (`9305eff`, #42). `update()`
-(`src/lib/install.ts:391`) merges the two reports, and the CLI prints them with the version
+(`src/lib/install.ts:396`) merges the two reports, and the CLI prints them with the version
 (`src/bin/wikipoke.ts:249`). It has no interactive path: it decides nothing a person has not
 already chosen, since every hook it touches was installed on request.
 
-Hook detection is a hint, not a decision (`src/lib/install.ts:272`): a `.cursor/` directory marks
+Hook detection is a hint, not a decision (`src/lib/install.ts:277`): a `.cursor/` directory marks
 the `cursor` hook as `used here` in the listing, or pre-ticks it in the checklist, and nothing more. The hooks change what a terminal
 and other agents' sessions do, so they are only ever installed by name — but `init` no longer
 leaves it at that when there is nobody to ask, and neither does a bare `wikipoke hooks`. Both print
@@ -96,7 +96,7 @@ the invitation described in [the entry point](../components/cli.md).
 A hint has to be about something the project put there, not something wikipoke did. `claude` used
 to be detected by a bare `.claude/` directory, which stopped meaning anything once `init` began
 writing `.claude/skills` into every repository: the sign proved only that wikipoke had run. It is
-`CLAUDE.md` and the two settings files now (`src/lib/install.ts:96`).
+`CLAUDE.md` and the two settings files now (`src/lib/install.ts:100`).
 
 ## `hooks add decisions`
 
@@ -115,7 +115,7 @@ decisions` takes the block out and keeps the ignore file while anything else is 
 template is rendered with that path substituted for `{{WIKI}}` — the skills say `docs/wiki`, the
 hooks run `docs/wiki/.wikipoke-hook.sh`, and `CONVENTIONS.md` documents `docs/wiki`. Passing the
 default back (`--dir wiki`) removes the config file rather than writing a redundant one
-(`src/lib/install.ts:199`).
+(`src/lib/install.ts:203`).
 
 Moving an existing wiki is therefore three steps and no magic: move the folder, edit
 `.wikipoke.json`, run `init` again to re-render the skills. Nothing scans for a wiki, so nothing
@@ -132,9 +132,9 @@ whole conflict-resolution strategy, and it is the same for `init`, `hooks add`, 
 
 Following a `by hand` line has to be enough. For the git hook it once was not: `hooks` counted a
 `post-commit` as installed only when it carried the marker, and the line the person was told to add
-(`src/lib/install.ts:294`) has none, so a hook installed exactly as instructed was listed as missing
+(`src/lib/install.ts:299`) has none, so a hook installed exactly as instructed was listed as missing
 forever. Since `25997d8` the git hook counts as installed when `post-commit` runs the notifier
-(`src/lib/install.ts:263`), and a project-owned file is never reported as outdated, since the only
-thing in it that can fall behind is the notifier it runs (`src/lib/install.ts:257`). The marker
+(`src/lib/install.ts:268`), and a project-owned file is never reported as outdated, since the only
+thing in it that can fall behind is the notifier it runs (`src/lib/install.ts:262`). The marker
 still decides what wikipoke may rewrite; adding it to the person's line would hand their whole
 file over.

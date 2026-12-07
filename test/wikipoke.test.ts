@@ -930,6 +930,44 @@ test("drift carries a stale page's citations through the diff, so re-stamping ca
   assert.match(out, /src\/billing\/invoice\.js:8 — that line changed, re-read it/);
 });
 
+test("check finishes its report when a cited file is deleted but the deletion is not committed", () => {
+  const root = repo({ "src/cli.js": "a\nb\nc\n" });
+  seed(root);
+  page(root, "components/cli.md", { sources: ["src/cli.js"], body: "`src/cli.js:2`. [map](../architecture.md)" });
+  git(root, "add", "-A");
+  git(root, "commit", "-qm", "cite");
+  rmSync(join(root, "src/cli.js"));
+  const { out } = wikipoke(root, "check");
+  assert.doesNotMatch(out, /ENOENT/);
+  assert.match(out, /`src\/cli\.js:2` points at src\/cli\.js, deleted in the working tree/);
+  assert.match(out, /\d+ error\(s\) · \d+ warning\(s\)/, "the whole report, not a stack trace");
+});
+
+test("drift places each citation on its own page line, not the first line that contains its text", () => {
+  const lines = (n: number, tag: string): string => Array.from({ length: n }, (_, i) => `${tag} ${i + 1}`).join("\n") + "\n";
+  const root = repo({ "src/a.ts": lines(30, "line") });
+  seed(root);
+  page(root, "components/a.md", { sources: ["src/a.ts"], body: "Twenty: `src/a.ts:20`.\n\n[map](../architecture.md)" });
+  git(root, "add", "-A");
+  git(root, "commit", "-qm", "cite :20");
+  // Five lines in at the top, five out further down: line 20 stays where it was, line 2 is now 7.
+  const text = lines(30, "line").split("\n");
+  text.splice(9, 5);
+  text.splice(0, 0, "n1", "n2", "n3", "n4", "n5");
+  put(root, "src/a.ts", text.join("\n"));
+  git(root, "commit", "-qam", "reshape a");
+  // A later pass re-stamps the page and cites line 2 as it is now, below the older `:20`.
+  page(root, "components/a.md", {
+    sources: ["src/a.ts"],
+    body: "Twenty: `src/a.ts:20`.\n\n[map](../architecture.md)\n\nTwo: `src/a.ts:2`.",
+  });
+  git(root, "commit", "-qam", "cite :2");
+
+  const drift = json<DriftJson>(root, "check", "drift", "--json");
+  assert.deepEqual(drift.moved.filter((m) => m.id === "components/a"), []);
+  assert.ok(drift.fresh.includes("components/a"));
+});
+
 test("lint warns about a citation that lands on the end of a block", () => {
   const root = repo({ "src/cli.js": "function a() {\n  return 1;\n}\n" });
   seed(root);
@@ -1514,6 +1552,12 @@ test("atlas serves the wiki live, hands out only tracked files, and says when a 
   const root = repo();
   seed(root);
   put(root, "secret.env", "TOKEN=1\n"); // untracked, like a real one
+  const outside = mkdtempSync(join(tmpdir(), "wikipoke-outside-"));
+  put(outside, "hosts", "127.0.0.1 localhost\n");
+  symlinkSync(join(outside, "hosts"), join(root, "leak.txt"));
+  symlinkSync("src/cli.js", join(root, "inner.js"));
+  git(root, "add", "leak.txt", "inner.js");
+  git(root, "commit", "-qm", "links");
   const served = await serve({ root, wikiDir: join(root, "wiki"), wiki: "wiki" }, { port: 0, exact: true });
   try {
     const snap = JSON.parse((await fetchWith(`${served.url}wiki.json`)).body) as Snapshot;
@@ -1525,6 +1569,9 @@ test("atlas serves the wiki live, hands out only tracked files, and says when a 
     assert.deepEqual(await fetchWith(`${served.url}code/src/cli.js`), { status: 200, body: "console.log('hi');\n" });
     assert.equal((await fetchWith(`${served.url}code/secret.env`)).status, 404);
     assert.equal((await fetchWith(`${served.url}code/src%2F..%2F..%2Fetc%2Fpasswd`)).status, 404);
+    // A name git tracks is not enough when it is a link out of the repository.
+    assert.equal((await fetchWith(`${served.url}code/leak.txt`)).status, 404);
+    assert.equal((await fetchWith(`${served.url}code/inner.js`)).status, 200, "a link that stays inside is a file here");
     // A page elsewhere that rebinds its own name to 127.0.0.1 is still not this machine.
     assert.equal((await fetchWith(`${served.url}wiki.json`, { host: "evil.example" })).status, 403);
 
@@ -1532,12 +1579,15 @@ test("atlas serves the wiki live, hands out only tracked files, and says when a 
       get(`${served.url}events`, (res) => {
         res.on("data", (chunk: Buffer) => {
           if (chunk.toString().includes("data: change")) done("change");
-          else put(root, "wiki/log.md", "# Log\n\n## later\n- edited\n");
+          else page(root, "components/tax.md", { body: "Back to [the map](../architecture.md)." });
         });
       }).on("error", fail);
       setTimeout(() => fail(new Error("no change event within 3s")), 3000).unref();
     });
     assert.equal(await changed, "change");
+    // The change is in the snapshot the tab fetches next: rebuilt when the wiki changed, not served stale.
+    const after = JSON.parse((await fetchWith(`${served.url}wiki.json`)).body) as Snapshot;
+    assert.equal(after.pages.length, 3);
   } finally {
     await served.close();
   }

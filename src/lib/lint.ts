@@ -3,7 +3,7 @@
 // Frontmatter contract, link graph, dead sources, over-broad sources, orphans, index coverage. It
 // never judges the prose: contradictions between pages, expired claims and thin pages are the
 // wikipoke-lint skill's deep pass, which reads the pages.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import type { CheckContext, Citation, Link } from "./lib.ts";
@@ -61,8 +61,11 @@ export interface LintResult {
 /** Records a finding. Everything in this file reports through one of these. */
 type Add = (level: Level, message: string, page?: string) => void;
 
-/** Reads a repository file, split into lines, once per file however often it is cited. */
-type ReadSource = (path: string) => string[];
+/**
+ * Reads a repository file, split into lines, once per file however often it is cited. Null when git
+ * tracks the path but the working tree has no file there: deleted and not committed yet.
+ */
+type ReadSource = (path: string) => string[] | null;
 
 export function run({ root, wikiDir, wiki }: CheckContext): LintResult {
   const findings: Finding[] = [];
@@ -419,11 +422,16 @@ export function logProblems(raw: string): string[] {
 
 /** Reads a repository file once, split into lines. Pages cite the same file many times over. */
 function sourceReader(root: string): ReadSource {
-  const cache = new Map<string, string[]>();
+  const cache = new Map<string, string[] | null>();
   return (path) => {
-    // The trailing newline is not a line: "past the end of a 5-line file" must say 5.
-    let body = cache.get(path);
-    if (!body) cache.set(path, (body = readFileSync(join(root, path), "utf8").replace(/\n$/, "").split("\n")));
+    if (cache.has(path)) return cache.get(path) ?? null;
+    let body: string[] | null = null;
+    // `git ls-files` still lists a file deleted in the working tree, which is exactly when someone
+    // checks before committing (#49): no file, or a directory, is a finding and never a crash.
+    if (statSync(join(root, path), { throwIfNoEntry: false })?.isFile())
+      // The trailing newline is not a line: "past the end of a 5-line file" must say 5.
+      body = readFileSync(join(root, path), "utf8").replace(/\n$/, "").split("\n");
+    cache.set(path, body);
     return body;
   };
 }
@@ -452,6 +460,7 @@ function checkCitation({ raw, path, line }: Citation, { root, trackedSet, readSo
     return;
   }
   const body = readSource(path);
+  if (!body) return add("warn", `\`${raw}\` points at ${path}, deleted in the working tree`, page);
   // Indexed, not compared against the length: the line either is there or it is not, and asserting
   // it is there because a regexp elsewhere only ever captures 1 upwards is how this once crashed.
   const text = body[line - 1];

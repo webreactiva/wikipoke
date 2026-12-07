@@ -10,10 +10,10 @@ sources:
   - templates/skills/wikipoke-decision/SKILL.md
   - src/lib/install.ts
   - src/lib/drift.ts
-synced: 9305eff
-sources_key: 90fcae7c870e
+synced: 9c1aa05
+sources_key: ee5023b774f0
 generated: { by: claude-code/claude-haiku-5-5, at: 2026-10-15T11:39:03Z }
-verified: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
+verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 reversible: true
 related:
   - ./notify-never-write.md
@@ -62,7 +62,7 @@ then the key is what lets drift still judge the page (`942d6a6`). The bar sectio
 mention the key; the template and the skills do.
 
 A schema older than the section has no bar to read. `hooks add decisions` says so and names the
-template (`src/lib/install.ts:316`), and the hook and both skills tell the agent to record nothing
+template (`src/lib/install.ts:321`), and the hook and both skills tell the agent to record nothing
 until it is added rather than invent one.
 
 ## The way in that skips the inbox
@@ -88,9 +88,9 @@ of the task rather than writing them as they choose, and one missed the choice t
 (running a daily backup inside the panel process instead of a system scheduler), which the ingest
 recovered only by reading the code. So both ways in now end with a sweep of the agent's own diff
 for a choice the bar covers that has no note yet. The folder
-holds a `.gitignore` of `*` that ignores itself too (`src/lib/install.ts:76`), so a project never
+holds a `.gitignore` of `*` that ignores itself too (`src/lib/install.ts:80`), so a project never
 touches its own ignore list, and in a fresh clone the agent that writes the first note recreates
-it; a bare `*` written that way counts as wikipoke's (`src/lib/install.ts:80`). Being a dot folder,
+it; a bare `*` written that way counts as wikipoke's (`src/lib/install.ts:84`). Being a dot folder,
 it is never walked as pages, and the wiki stays an OKF bundle. `check drift` lists the notes as
 `pending` (`src/lib/drift.ts:140`): debt like a stale page, never a reason for a plain run to fail,
 and invisible to CI since the folder is never committed. `--against <ref>` lists none, because no
@@ -106,8 +106,8 @@ goes away.
 
 `decisions` is a hook in the same table as the others, but it runs no
 [notifier](./notify-never-write.md): it asks agents to write notes and says nothing itself.
-`NOTIFIES` (`src/lib/install.ts:89`) keeps it from installing `.wikipoke-hook.sh`
-(`src/lib/install.ts:382`) and from counting as the hook that keeps the notifier alive
-(`src/lib/install.ts:404`). Alone, it tells nobody the wiki is behind, so it is meant to be paired
+`NOTIFIES` (`src/lib/install.ts:93`) keeps it from installing `.wikipoke-hook.sh`
+(`src/lib/install.ts:387`) and from counting as the hook that keeps the notifier alive
+(`src/lib/install.ts:409`). Alone, it tells nobody the wiki is behind, so it is meant to be paired
 with one that does. Removing it keeps the inbox's ignore file while anything else is still in the
-folder, so waiting notes never reach git (`src/lib/install.ts:338`).
+folder, so waiting notes never reach git (`src/lib/install.ts:343`).

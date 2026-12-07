@@ -67,6 +67,8 @@ export interface Link {
   raw: string;
   target: string | null;
   kind: LinkKind;
+  /** Where a link in the body starts, as an index into it; none for one declared in `related:`. */
+  at?: number;
 }
 
 /** A `path:line` pointer in prose. */
@@ -74,6 +76,18 @@ export interface Citation {
   raw: string;
   path: string;
   line: number;
+  /** Where the citation starts in the body, as an index into it: the line it sits on is drift's question. */
+  at: number;
+}
+
+/**
+ * Code fences, or code spans too, blanked out character for character: what is left reads as prose,
+ * and every index into it is still an index into the body.
+ */
+function blankCode(body: string, spans: boolean): string {
+  const blank = (s: string): string => s.replace(/[^\n]/g, " ");
+  const prose = body.replace(/```[\s\S]*?```/g, blank);
+  return spans ? prose.replace(/`[^`\n]*`/g, blank) : prose;
 }
 
 /** `.wikipokeignore`, split into what it takes out and what a `!` line brings back. */
@@ -726,15 +740,15 @@ export function sourcePatterns(meta: Frontmatter | null, root: string, tree?: Ma
  * the host project already uses double brackets for.
  */
 export function markdownLinks(body: string, pageRel: string, wikiDir: string, root: string): Link[] {
-  const prose = body.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
+  const prose = blankCode(body, true);
   const out: Link[] = [];
   for (const m of prose.matchAll(/\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
     const raw = m[1] as string;
     if (/^(?:https?:|mailto:|#)/.test(raw)) {
-      out.push({ raw, target: null, kind: "external" });
+      out.push({ raw, target: null, kind: "external", at: m.index });
       continue;
     }
-    out.push(classifyLink(raw, pageRel, wikiDir, root));
+    out.push({ ...classifyLink(raw, pageRel, wikiDir, root), at: m.index });
   }
   return out;
 }
@@ -748,10 +762,10 @@ export function markdownLinks(body: string, pageRel: string, wikiDir: string, ro
  * left to the prose rather than reported as a pointer that rotted.
  */
 export function codeCitations(body: string): Citation[] {
-  const prose = body.replace(/```[\s\S]*?```/g, "");
+  const prose = blankCode(body, false);
   const out: Citation[] = [];
   for (const m of prose.matchAll(/(?<![\w:/.-])([\w.-]+(?:\/[\w.-]+)*\.[A-Za-z]\w{0,9}):([1-9]\d*)/g))
-    out.push({ raw: m[0], path: m[1] as string, line: Number(m[2]) });
+    out.push({ raw: m[0], path: m[1] as string, line: Number(m[2]), at: m.index });
   return out;
 }
 
@@ -769,7 +783,7 @@ export function pageCitations(body: string, pageRel: string, wikiDir: string, ro
     const line = Number(link.raw.match(/#L([1-9]\d*)(?:-L?\d+)?$/)?.[1]);
     if (link.kind !== "repo" || !link.target || !line || seen.has(`${link.target}:${line}`)) continue;
     seen.add(`${link.target}:${line}`);
-    out.push({ raw: link.raw, path: link.target, line });
+    out.push({ raw: link.raw, path: link.target, line, at: link.at ?? 0 });
   }
   return out;
 }
