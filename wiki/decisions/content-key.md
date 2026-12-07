@@ -8,9 +8,9 @@ sources:
   - src/lib/lint.ts
   - src/bin/wikipoke.ts
   - templates/CONVENTIONS.md
-synced: 9305eff
-verified: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
-sources_key: 21c941f56fb9
+synced: 9c1aa05
+verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+sources_key: 2cbe94dd0932
 reversible: false
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-16T07:28:36Z }
 related:
@@ -24,7 +24,7 @@ related:
 Every page keeps two answers to "is this page still true?". `synced:` names the commit the page
 was checked against; `sources_key:` holds what the page's sources hashed to at that moment: the
 first twelve hex characters of a hash over each matched path and its git blob id
-(`src/lib/lib.ts:297`, `KEY_LENGTH` at `src/lib/lib.ts:177`). Drift reads the key only when
+(`src/lib/lib.ts:311`, `KEY_LENGTH` at `src/lib/lib.ts:191`). Drift reads the key only when
 `synced:` is not a commit here (`src/lib/drift.ts:179`), which is what a squash or rebase merge
 leaves behind. Decided in #3 and carried out in `942d6a6` (PR #22).
 
@@ -55,11 +55,11 @@ no history: the same files give the same key on any clone and any branch.
 
 - `synced:` and `sources_key:` move together, and only after the page is re-read against the code.
   A lint fix that does not re-read touches neither (`templates/CONVENTIONS.md:178`).
-- Only a key of the exact shape answers (`KEY_SHAPE`, `src/lib/lib.ts:180`). A typo would never
+- Only a key of the exact shape answers (`KEY_SHAPE`, `src/lib/lib.ts:194`). A typo would never
   match, pinning the page as stale for good, so drift skips it (`src/lib/drift.ts:184`) and lint
   names it.
 - Lint softens "`synced` is not a commit" from an error to a warning marked `squash` only while a
-  well-formed key answers (`src/lib/lint.ts:137`).
+  well-formed key answers (`src/lib/lint.ts:140`).
 - The key is optional. A page without one is checked as before, so wikis written before 0.4 keep
   working, but such a page is unjudgeable after a squash.
 

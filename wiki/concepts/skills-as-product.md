@@ -8,9 +8,9 @@ sources:
   - src/lib/install.ts
   - src/lib/lint.ts
   - src/lib/lib.ts
-synced: 9305eff
-verified: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
-sources_key: c5b34aae6b7b
+synced: 9c1aa05
+verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+sources_key: 6e7626c329d1
 generated: { by: claude-code/claude-haiku-5-5, at: 2026-10-15T11:37:06Z }
 related:
   - ../components/skills.md
@@ -27,7 +27,7 @@ That has a concrete consequence the project states as a rule in
 and read-only. A feature that needs judgement is a paragraph, not a function.
 
 It also explains a smaller rule that looks like style and is not: templates are plain files copied
-as they are, never strings built in code (`src/lib/install.ts:104` is the entire rendering engine — one
+as they are, never strings built in code (`src/lib/install.ts:108` is the entire rendering engine — one
 `replaceAll` of `{{WIKI}}`). A skill kept as a string is a skill nobody diffs, nobody reviews as
 prose, and nobody can open in the repository to see what their agent was told.
 
@@ -73,11 +73,11 @@ Issue #5 is the rule with a foot in each world. Telling a re-check apart from a 
 ingest skill (`templates/skills/wikipoke-ingest/SKILL.md:38`), one line in each of the other three
 skills, and the four-case table in CONVENTIONS.md (`templates/CONVENTIONS.md:202`). The only `src/`
 change for that issue, `6f2b5f6`, is the deterministic half: 25 lines of lint that check a `{ by, at }`
-trust map's shape (`src/lib/lint.ts:363`).
+trust map's shape (`src/lib/lint.ts:366`).
 
 Issues #3 and #30 are the same split with a hash in the middle. `sources_key:` is a content hash.
-`sourcesKey` computes it (`src/lib/lib.ts:297`), and lint refuses a value of the wrong shape with a
-warning (`KEY_SHAPE`, `src/lib/lib.ts:180`; `src/lib/lint.ts:130`). Hashing is code, because a machine
+`sourcesKey` computes it (`src/lib/lib.ts:311`), and lint refuses a value of the wrong shape with a
+warning (`KEY_SHAPE`, `src/lib/lib.ts:194`; `src/lib/lint.ts:133`). Hashing is code, because a machine
 decides it and no skill can. When a pass copies the key, that it moves only with `synced:`, and what
 a squash-merged page is checked against, is prose: the "Stamp the pages" step of the ingest skill
 (`templates/skills/wikipoke-ingest/SKILL.md:367`) and the `sources_key:` rows of the table in

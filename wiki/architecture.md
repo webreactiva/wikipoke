@@ -5,9 +5,10 @@ responsibility: "The map of wikipoke: who writes the wiki, who only measures it,
 sources:
   - src/bin/wikipoke.ts
   - src/lib/lib.ts
-synced: 9305eff
-sources_key: 2fc37191cd9c
+synced: 9c1aa05
+sources_key: 776e690ab917
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
+verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 ---
 
 Wikipoke is two products in one repository that never touch each other's job. The **skills** are

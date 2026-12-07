@@ -9,10 +9,12 @@ sources:
   - templates/cursor-rule.mdc
   - templates/agents-block.md
   - templates/agents-decisions.md
-synced: dbfe0cf
+synced: 9c1aa05
+sources_key: 04db8d0f4943
 related:
   - ./install.md
   - ../decisions/capture-decisions.md
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 ---
 
 Five hooks, one notifier, and a sixth that runs none. `wiki/.wikipoke-hook.sh` is the only thing that actually runs: it finds
@@ -20,14 +22,16 @@ the repository root, exits silently when there is no `.wikipoke-state.json` (an 
 nothing), and otherwise runs `wikipoke check drift` from `node_modules/.bin` or from the global
 install. It never fails: every path ends in `exit 0`, including the one where wikipoke is
 not installed at all. A hook that can break a commit or a session start would be uninstalled within
-the day.
+the day. Not finding the CLI is the one case where it speaks without a finding: since `b43398e` it
+prints one line saying the wiki goes unchecked and how to install it
+(`templates/wikipoke-hook.sh:19`), because silence there read exactly like a current wiki (#46).
 
 What differs between the five is only *when* someone is told:
 
 | hook | mechanism | audience |
 | --- | --- | --- |
 | `git` | `.git/hooks/post-commit` runs the notifier | the person, in their terminal, per clone |
-| `claude` | a `SessionStart` entry in `.claude/settings.json` | the agent, at session start |
+| `claude` | a `SessionStart` entry in `.claude/settings.json`, `sh "$CLAUDE_PROJECT_DIR/wiki/.wikipoke-hook.sh"` | the agent, at session start |
 | `opencode` | a plugin on `experimental.chat.system.transform` | the agent, once per session |
 | `cursor` | an `alwaysApply` rule telling the agent to run it | the agent, every session |
 | `agents` | a block in `AGENTS.md` saying the same | Codex and anything else that reads it |

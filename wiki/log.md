@@ -1,5 +1,21 @@
 # Log
 
+## 2026-12-07
+
+* **wikipoke-ingest**: reconciled 9 commits since `9305eff`; three touched code: `b43398e` (#46,
+  #47, the notifier and the Claude hook) and `9c1aa05` (#49, #50, #51, three bugs from a pre-mortem).
+  - components/atlas.md: one snapshot kept in memory, rebuilt once per wiki change, fresh on a page
+    load; `/code/` refuses a tracked symlink that leads out of the repository
+  - components/checks.md: drift places a citation by its index into the body, not by its text;
+    lint warns about a cited file deleted in the working tree instead of throwing
+  - components/lib.md: code blanked out rather than cut, so citations and links keep `at`
+  - components/hooks.md, decisions/notify-never-write.md: the notifier says when the CLI is missing;
+    the Claude hook runs `sh "$CLAUDE_PROJECT_DIR/…"`. notify-never-write.md was `no-check`, its
+    `synced: b305be6` not a commit here; re-read and re-stamped
+  - components/install.md: the anchored Claude command, and the 0.4 one replaced
+  - 12 more pages re-read and still true, their moved citations re-pointed
+  - left uncovered: README.es.md, assets/*.svg, validation/, src/atlas/web/atlas.css
+
 ## 2026-10-24
 
 * **wikipoke-ingest**: reconciled 9 commits since `d7a7356`; two touched code: the 0.4.1 version

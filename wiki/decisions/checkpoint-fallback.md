@@ -7,9 +7,9 @@ sources:
   - src/lib/lint.ts
   - src/bin/wikipoke.ts
   - templates/skills/wikipoke-ingest/SKILL.md
-synced: 9305eff
-verified: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
-sources_key: 8064f6c2974f
+synced: 9c1aa05
+verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+sources_key: 74bfbe9196ef
 reversible: false
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-16T07:28:36Z }
 related:
@@ -21,7 +21,7 @@ related:
 
 When the checkpoint, `last_indexed_commit` in `.wikipoke-state.json`, names a commit that is not
 here, drift looks for the newest commit on the ref that touched that file. It counts from that
-commit only if the file there names this same checkpoint (`src/lib/drift.ts:325`). After a squash,
+commit only if the file there names this same checkpoint (`src/lib/drift.ts:328`). After a squash,
 that commit is the squash itself. `--json` reports it as `repo.fallback`. Decided in #31 and
 carried out in `287f3c4` and `5054844` (PR #39).
 
@@ -48,7 +48,7 @@ on main itself. Nothing was broken: the code had moved past a point the merge ha
 
 - Only a commit that wrote this very checkpoint stands in for it, so a typo nobody committed stays
   broken. A wrong sha that was committed cannot be told from a squash, and takes the fallback.
-- A shallow clone never takes it (`src/lib/drift.ts:320`): its grafted root "wrote" every file. It
+- A shallow clone never takes it (`src/lib/drift.ts:323`): its grafted root "wrote" every file. It
   stays broken, with a hint to fetch the full history (`fetch-depth: 0`).
 - `--strict` fails on every finding except lint's `squash: true` warnings
   (`src/bin/wikipoke.ts:393`, `src/lib/lint.ts:43`), which only the merge style made. `behind`
