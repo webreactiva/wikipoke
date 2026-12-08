@@ -6,9 +6,9 @@ sources:
   - src/lib/drift.ts
   - src/lib/lib.ts
   - templates/CONVENTIONS.md
-synced: 9c1aa05
-sources_key: 22623f969ab3
-generated: { by: claude-code/claude-haiku-5-5, at: 2026-10-15T11:39:03Z }
+synced: b8a1e63
+sources_key: 4d43069614ad
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 related:
   - ../components/checks.md
@@ -43,7 +43,7 @@ of the commit the page was verified against, which is the date that actually mat
 drift from the sha the way a hand-written date can.
 
 There is a third clock, finer than either: each citation's own. Drift dates it by the commit that
-last wrote its page line and reports where the cited line went since (`src/lib/drift.ts:251`). It
+last wrote its page line and reports where the cited line went since (`src/lib/drift.ts:291`). It
 cannot hang off `synced:`, and that is the lesson of its first version: `synced:` says when someone
 checked the page's *sources*, not when each number was written, and re-stamping it over pointers
 nobody moved made them read as current. With its own clock a skipped pointer stays visible after
@@ -61,6 +61,12 @@ the key the pass stored (`942d6a6`). That is an answer, not a clock: it says the
 not when and not which file, so the reconcile pass re-reads the page's sources instead of a diff.
 The key does not replace `synced:`. Both are re-stamped together, and only after the re-read.
 
+The page axis is asked from two places since `b8a1e63`, and answers the same in both. `check drift`
+walks every page; `wikipoke pages <file>`, and the `context` hook behind it, asks only about the
+pages that document one file, and labels each `stale`, `current` or `unknown`. Both call one function,
+`judge()` (`src/lib/drift.ts:222`), so on the same working tree the lookup and the notifier cannot
+disagree about a page ([the lookup](../components/pages.md)).
+
 Drift also reports `pending` decision notes since `35f9c8a`, but that is not a third axis: no
 clock is compared, it counts what an agent left in the inbox for the next ingest. It sits in drift
 because it answers the same question, what the wiki owes
@@ -69,5 +75,5 @@ because it answers the same question, what the wiki owes
 One kind of staleness is not a defect at all. Since `3e94960` a decision page may carry
 `planned: true` while the code has yet to carry it out, and the commit that carries it out makes
 that page stale on purpose — that is how the ingest learns to drop the key and mark what was
-reversed `status: deprecated`. The page axis catches it like any other page; what differs is that
+reversed `status: deprecated`, with `superseded_by:` naming the page in force. The page axis catches it like any other page; what differs is that
 the ending was written down in advance ([the decision](../decisions/capture-decisions.md)).

@@ -7,9 +7,9 @@ sources:
   - src/lib/drift.ts
   - src/lib/coverage.ts
   - src/lib/lint.ts
-synced: 9c1aa05
-sources_key: 3a9537b84c0c
-generated: { by: claude-code/claude-haiku-5-5, at: 2026-10-15T11:39:03Z }
+synced: b8a1e63
+sources_key: c11e6327575b
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 trigger: a person, CI, or the notifier a hook runs
 related:
@@ -33,7 +33,7 @@ wikipoke check [names…] [--json] [--strict] [-v] [--against <ref>]
      │                   └ synced commit gone, sources_key present → judged by content, no files[]
      │                   └ --against: pages, checkpoint, .wikipokeignore and code all read from the ref
      │       coverage ── git ls-files + sources globs  → { unclaimed[], clusters[] }
-     │       lint     ── read every page               → { errors[], warnings[] }
+     │       lint     ── read every page, index.md, log.md → { errors[], warnings[] }
      │
      ├─ total = Σ countFindings(ran)
      │
@@ -45,6 +45,7 @@ wikipoke check [names…] [--json] [--strict] [-v] [--against <ref>]
      └─ exit: --strict ? total minus the squash warnings : lint errors
 
 wikipoke key [<page>...]   its own branch: hashes each page's sources, prints one key per page, writes nothing
+wikipoke pages <file>...   its own branch: the pages that claim or cite each file, each judged as drift judges it
 ```
 
 Every answer is recomputed from git on the spot — there is no cache, no lock and no staging area,
@@ -88,8 +89,10 @@ empty wiki. `--against` skips it too, because the wiki it reads is the ref's, no
 `--json` prints one check's result object, or a map of them when several ran. It exists for the
 skills: `wikipoke-ingest` reads `check drift --json` to get `repo` and `stale[]`, reads only those
 pages' diffs, and re-points the citations in each stale page's `citations[]` and in `moved[]`
-before it re-stamps `synced:`. That is the whole integration surface between the CLI and the skills —
-the CLI hands over measurements, and the agent decides what to write. Each stale page also says
+before it re-stamps `synced:`. That, with `key` and, since `b8a1e63`, `pages` for the skills that
+ask which pages document a file, is the whole integration surface between the CLI and the skills —
+the CLI hands over measurements, and the agent decides what to write. `pages` judges each page with
+the same `judge()` drift does ([the lookup](../components/pages.md)). Each stale page also says
 `by`: `synced` when its commit compares, `sources_key` when that commit is gone and only the content
 can answer (`942d6a6`). Since `35f9c8a` it also
 reads `pending[]`, the decision notes waiting in `wiki/.inbox/`, and drains them into decision pages
@@ -97,6 +100,6 @@ before anything else; they count as one finding for `--strict` and never fail a 
 ([why](../decisions/capture-decisions.md)).
 
 Because the skills read it through a pipe, the run ends by setting the exit code and letting stdout
-drain (`src/bin/wikipoke.ts:431`). It used to call `process.exit`, which drops what a pipe has not
+drain (`src/bin/wikipoke.ts:471`). It used to call `process.exit`, which drops what a pipe has not
 taken yet: on a 1,480-file repository `check coverage --json` is about 75 KB, and every agent that
 piped it into `jq` or `python3` got the first 64 KB and a parse error (`c82a188`).

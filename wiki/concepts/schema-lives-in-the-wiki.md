@@ -5,9 +5,9 @@ responsibility: Why CONVENTIONS.md, a file the project owns and edits, is the au
 sources:
   - templates/CONVENTIONS.md
   - src/lib/lib.ts
-synced: 9c1aa05
-sources_key: 8bf20199d327
-generated: { by: claude-code/claude-haiku-5-5, at: 2026-10-15T11:39:39Z }
+synced: b8a1e63
+sources_key: 5fc96ece88e0
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 related:
   - ./file-ownership.md
   - ../components/checks.md
@@ -48,25 +48,33 @@ decision a person asks to keep, through `wikipoke-decision`, is the person's to 
 bar is for what an agent writes down on its own. And its "On the page" part is the specification
 the decision pages follow — `decided_by:` only when known first hand, `planned: true` while the
 code has yet to follow, `status: deprecated` once another decision reverses it and the code
-complies — every key of it prose, and every key of it owned by this file.
+complies, and since `b8a1e63` `superseded_by:` beside it, naming the decision in force — every key
+of it prose, and every key of it owned by this file. The last two are OKF's own keys, and lint
+checks only that they keep OKF's values (`src/lib/lint.ts:134`).
 
 Since `52980e2` the file also opens with a two-line frontmatter, `type: schema`, so the wiki reads
 as an Open Knowledge Format bundle; lint warns when it is missing, and `init` names it first among
-what an older copy should carry over.
+what an older copy should carry over. Since `b8a1e63` (OKF v0.3) it also says what an OKF reader
+makes of each key (`templates/CONVENTIONS.md:99`): which keys are OKF's and mean what OKF says, and
+that `sources:` is wikipoke's own, shared in name only with OKF's list of `{ resource }` maps. That
+is prose again, and the choice behind it is [its own decision](../decisions/okf-keys-unprefixed.md).
 
 The trust keys joined them in `7526c5e`. `generated:` and `verified:` — who last wrote a page's
 claims and who last confirmed them — are defined under "The one template" in this file
-(`templates/CONVENTIONS.md:191`): one `{ by, at }` map per key, the actor's form, the ISO time with
-its offset, and the four cases that decide which of the two a pass writes. The skills repeat the
+(`templates/CONVENTIONS.md:200`): one `{ by, at }` map per key, the actor's form, the ISO time with
+its offset, and the four cases that decide which of the two a pass writes. Since `b8a1e63` it adds
+OKF v0.3's rule that a verification counts only while it is not older than `generated:`
+(`templates/CONVENTIONS.md:208`), so a pass that rewrites claims leaves an earlier `verified:` as
+history rather than as a finding to fix. The skills repeat the
 rule instead of re-deriving it (`templates/skills/wikipoke-ingest/SKILL.md:38`), and the only code
-it got is lint checking the map's shape (`src/lib/lint.ts:334`) — a strict YAML reader must see a
+it got is lint checking the map's shape (`src/lib/lint.ts:350`) — a strict YAML reader must see a
 map there too, so prose owns the meaning and the code owns only the shape.
 
 The key `sources_key:` joined the template in `942d6a6`, with the drift change that judges a page
 once its commit is gone. Its meaning is prose, under "The one template" in this file: the hash its
 sources had at the pass, re-stamped with `synced:`, and taken from `wikipoke key`, never typed. The
 code owns only its shape. `KEY_SHAPE` (`src/lib/lib.ts:194`) is what lint checks it against
-(`src/lib/lint.ts:133`), and a key of any other shape is a warning. `REQUIRED_KEYS` leaves the key
+(`src/lib/lint.ts:145`), and a key of any other shape is a warning. `REQUIRED_KEYS` leaves the key
 out on purpose (`src/lib/lib.ts:180`): a wiki written before it must keep passing, and a page without
 one is checked the old way.
 

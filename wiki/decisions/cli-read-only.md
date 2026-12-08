@@ -5,9 +5,9 @@ responsibility: Why version 0.2 moved the writing out of the CLI and into the sk
 sources:
   - AGENTS.md
   - src/bin/wikipoke.ts
-synced: 9305eff
-sources_key: 5713cca49e5b
-generated: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
+synced: b8a1e63
+sources_key: d23a71770938
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 confidence: inferred
 related:
   - ../concepts/skills-as-product.md
@@ -36,7 +36,7 @@ the frontmatter contract, `sources:`, `synced:` and the link graph are all check
 by `lint`, which is the reason they exist in that shape. The project keeps the line drawn in
 `AGENTS.md`.
 
-That line moved once, in `12ff4b8`. Until then it read "the CLI only measures": CLI code was added
+That line moved twice. The first time was `12ff4b8`. Until then it read "the CLI only measures": CLI code was added
 only for a check that is deterministic and read-only. `wikipoke atlas` is not a check — it renders
 the wiki in a browser and can write a static site — so the rule now reads "the CLI measures it and
 shows it, and never writes in it", with atlas named as the one other place CLI code may go, on the
@@ -53,7 +53,7 @@ one file is how 0.1 started. The next ask was a `wikipoke refresh`; `init` alrea
 skills, and what was missing was saying so, and listing the outdated hooks instead of rewriting
 them. The ask came back as #42, and `wikipoke update` (`9305eff`) answered it on the install
 side of the line: it rewrites the managed files `init` and `hooks add` already wrote, outside the
-wiki, and still writes no page (`src/bin/wikipoke.ts:249`).
+wiki, and still writes no page (`src/bin/wikipoke.ts:259`).
 
 Decision capture (`35f9c8a`) came close to the line and stayed on this side of it. Notes go into
 `wiki/.inbox/`, but agents write them; the CLI only counts them in drift and, through `hooks add
@@ -62,10 +62,19 @@ which `init` and `hooks` already wrote under the wiki directory, never a page an
 ([the decision](./capture-decisions.md)). Turning a note into a page is `wikipoke-ingest`'s, with a
 person there.
 
-The content key (`942d6a6`, `wikipoke key`, `src/bin/wikipoke.ts:297`) follows the same line. It
+The content key (`942d6a6`, `wikipoke key`, `src/bin/wikipoke.ts:307`) follows the same line. It
 hashes each page's sources and prints the value, and the skill copies that value into
 `sources_key:`, the way it writes the checkpoint: the CLI prints, the skill writes. `check drift
 --against <ref>` reads a commit and writes nothing either. Neither command adds a write.
+
+The second move, `b8a1e63`, was a word: CLI code may now go to "a check or a lookup that is
+deterministic and read-only (`check`, `key`, `pages`)" (`AGENTS.md:7`). `key` had been a lookup all
+along under a rule that named only checks; `wikipoke pages` made the gap visible. It asks the
+`sources:` index from the code's side and prints which pages document a file
+([the lookup](../components/pages.md)). Its `--hook` mode, behind the `context` hook, is the
+nearest the CLI has come to the line: it remembers which pages it already named in a session. That
+memory lives in the system's temporary folder, outside the repository, and it is never a page, so
+the wiki stays the skills' alone.
 
 `init` asking questions since `f5879b8` does not move the line either. The interactive path in
 `src/lib/setup.ts` writes through the same `init()` and `addHooks()` as the plain run, so it writes

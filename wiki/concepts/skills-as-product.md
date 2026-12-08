@@ -8,10 +8,10 @@ sources:
   - src/lib/install.ts
   - src/lib/lint.ts
   - src/lib/lib.ts
-synced: 9c1aa05
+synced: b8a1e63
 verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
-sources_key: 6e7626c329d1
-generated: { by: claude-code/claude-haiku-5-5, at: 2026-10-15T11:37:06Z }
+sources_key: 670d38c0f398
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 related:
   - ../components/skills.md
   - ../decisions/cli-read-only.md
@@ -23,11 +23,11 @@ read first, when to stop — is prose in `templates/skills/*/SKILL.md`, executed
 
 That has a concrete consequence the project states as a rule in
 [AGENTS.md](../../AGENTS.md): **new behaviour goes into a skill or into
-`templates/CONVENTIONS.md` first**, and CLI code is added only for a check that is deterministic
-and read-only. A feature that needs judgement is a paragraph, not a function.
+`templates/CONVENTIONS.md` first**, and CLI code is added only for a check, or since `b8a1e63` a
+lookup, that is deterministic and read-only. A feature that needs judgement is a paragraph, not a function.
 
 It also explains a smaller rule that looks like style and is not: templates are plain files copied
-as they are, never strings built in code (`src/lib/install.ts:108` is the entire rendering engine — one
+as they are, never strings built in code (`src/lib/install.ts:139` is the entire rendering engine — one
 `replaceAll` of `{{WIKI}}`). A skill kept as a string is a skill nobody diffs, nobody reviews as
 prose, and nobody can open in the repository to see what their agent was told.
 
@@ -56,7 +56,7 @@ and a project moves it by editing a sentence
 
 Issue #19 proved the rule again from the opposite side: where code had to change, it changed by one
 name in one array. `wikipoke-decision` is 133 lines of Markdown shipped in `3e94960`, and all it
-took in `src/` was joining the `SKILLS` list the installer copies (`src/lib/install.ts:25`).
+took in `src/` was joining the `SKILLS` list the installer copies (`src/lib/install.ts:26`).
 Everything else — the new skill, the decision-page keys added to the schema, the `planned:` lens in
 lint — is prose in files the project can diff;
 [the skills page](../components/skills.md) carries the detail.
@@ -71,15 +71,23 @@ the types table.
 Issue #5 is the rule with a foot in each world. Telling a re-check apart from a rewrite — which of
 `generated:`/`verified:` a pass stamps — is judgement, so it is prose: the marking paragraph in the
 ingest skill (`templates/skills/wikipoke-ingest/SKILL.md:38`), one line in each of the other three
-skills, and the four-case table in CONVENTIONS.md (`templates/CONVENTIONS.md:202`). The only `src/`
+skills, and the four-case table in CONVENTIONS.md (`templates/CONVENTIONS.md:214`). The only `src/`
 change for that issue, `6f2b5f6`, is the deterministic half: 25 lines of lint that check a `{ by, at }`
-trust map's shape (`src/lib/lint.ts:366`).
+trust map's shape (`src/lib/lint.ts:390`).
 
 Issues #3 and #30 are the same split with a hash in the middle. `sources_key:` is a content hash.
 `sourcesKey` computes it (`src/lib/lib.ts:311`), and lint refuses a value of the wrong shape with a
-warning (`KEY_SHAPE`, `src/lib/lib.ts:194`; `src/lib/lint.ts:133`). Hashing is code, because a machine
+warning (`KEY_SHAPE`, `src/lib/lib.ts:194`; `src/lib/lint.ts:145`). Hashing is code, because a machine
 decides it and no skill can. When a pass copies the key, that it moves only with `synced:`, and what
 a squash-merged page is checked against, is prose: the "Stamp the pages" step of the ingest skill
-(`templates/skills/wikipoke-ingest/SKILL.md:367`) and the `sources_key:` rows of the table in
+(`templates/skills/wikipoke-ingest/SKILL.md:370`) and the `sources_key:` rows of the table in
 CONVENTIONS.md. Drift falls back to the key only when `synced:` names a commit the repository no
 longer has. The key came with `942d6a6` (#3); decision pages took it in `66ee604` (#30).
+
+`b8a1e63` split two features the same way. OKF 0.3 is prose where it is judgement — when a reversed
+decision gets `superseded_by:`, what an OKF reader makes of `sources:`, the index's `title` and
+`description` — in `CONVENTIONS.md` and three skills, and code only for what a machine decides: the
+index's declared version and the values OKF allows for `status` (`src/lib/lint.ts:406`). And
+`wikipoke pages` is code because which pages claim or cite a file is a lookup no skill should do by
+hand, while what an agent does with the answer — keep to a decision or tell the person — is a
+sentence in `wikipoke-implement` and in the hook's own note ([the lookup](../components/pages.md)).
