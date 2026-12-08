@@ -15,6 +15,8 @@ if [ -x node_modules/.bin/wikipoke ]; then
   node_modules/.bin/wikipoke check drift 2>/dev/null
 elif command -v wikipoke >/dev/null 2>&1; then
   wikipoke check drift 2>/dev/null
+elif [ -f src/bin/wikipoke.ts ] && grep -q '"name": "wikipoke"' package.json 2>/dev/null; then
+  node src/bin/wikipoke.ts check drift 2>/dev/null   # wikipoke's own repository: run from source
 else
   echo "wikipoke: the CLI is not installed here, so the wiki goes unchecked -> npm i -D wikipoke"
 fi

@@ -9,17 +9,18 @@ sources:
   - src/atlas/web/atlas.js
   - src/atlas/web/graph.js
   - src/atlas/web/index.html
+  - src/atlas/web/atlas.css
   - src/atlas/web/tsconfig.json
   - scripts/build.ts
-synced: 9c1aa05
-sources_key: 91fadbba861f
+synced: 66343b2
+sources_key: cd7481fb07da
 related:
   - ../architecture.md
   - ./cli.md
   - ../decisions/cli-read-only.md
   - ../decisions/own-viewer.md
   - ../concepts/file-ownership.md
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T00:19:47Z }
 ---
 
 The atlas is the wiki put in a browser, for people. Besides the installer, it is the one part of
@@ -139,4 +140,14 @@ copies it.
 hand, no library: the wiki already warns past 80 pages, and a few dozen nodes need nothing a
 hundred lines of springs and repulsion cannot do (`src/atlas/web/graph.js:5`). `index.md`, `log.md`
 and `CONVENTIONS.md` stay out of it, or the index would be a hub tied to everything
-(`src/atlas/web/atlas.js:308`).
+(`src/atlas/web/atlas.js:308`). Each page type gets a colour of its own, in `CONVENTIONS.md` order:
+ink for the first, four hues from a palette checked pair by pair against the graph's background in
+both themes, then grey for any type a project adds (`src/atlas/web/atlas.css:13`).
+
+## Styles
+
+`atlas.css` styles elements, plus `.prose` for the rendered Markdown, and names nothing else
+(`src/atlas/web/atlas.css:1`). The theme follows the system: every colour is a `light-dark()` pair
+(`src/atlas/web/atlas.css:5`), and the header button only pins `color-scheme` for this visit
+through `data-theme` (`src/atlas/web/atlas.css:25`, `src/atlas/web/atlas.js:559`), so nothing is
+remembered and there is no second stylesheet to keep in step.
