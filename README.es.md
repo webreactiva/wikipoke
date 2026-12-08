@@ -124,6 +124,11 @@ Lo que tiene un repositorio una vez instalado wikipoke:
   cada cita `path:line` que el código ha movido, con la línea a la que apunta ahora. Aguanta un merge
   con squash o rebase, que tira ese commit: cada página guarda también el hash de sus fuentes, así
   que la respuesta no depende de cómo haga merge el equipo.
+- 🧷 **La página, cuando el agente abre el fichero.** `wikipoke pages <fichero>` lista las páginas
+  que documentan un fichero y las decisiones que lo restringen, desde el lado del código. Con el
+  hook `context`, Claude Code y OpenCode reciben esa línea en el momento en que el agente abre o
+  edita el fichero, una vez por página y sesión: el agente lee el mapa antes de explorar, y se
+  entera de una decisión antes de cambiar el código que esa decisión restringe.
 - 📋 **La cobertura como backlog.** El código que ninguna página cubre, agrupado por carpeta, para que
   la siguiente pasada sepa adónde ir, y cuánto esconde la lista de ignorados.
 - 🩺 **Lint para la wiki.** Campos que faltan, enlaces rotos, fuentes que ya no existen, citas que
@@ -296,9 +301,10 @@ Qué cambia en tu proyecto:
   cabo la decisión, que el siguiente `/wikipoke-ingest` quita cuando llega ese código; y `status:
   deprecated` en una decisión que otra ha revertido, que conserva la página antigua como historia.
   Una reversión que aún está planificada deja en vigor la página antigua; el ingest que quita
-  `planned:` la marca. `status` es una clave propia del
-  [Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format), así que la
-  wiki sigue siendo un bundle válido. `wikipoke check` ignora las tres.
+  `planned:` la marca. La decisión revertida lleva además `superseded_by:`, que nombra la que la
+  sustituyó. `status` y `superseded_by` son claves propias del
+  [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format), así que la
+  wiki sigue siendo un bundle válido; `wikipoke check lint` las comprueba e ignora las otras dos.
 
 ## Instalación
 
@@ -388,7 +394,7 @@ refrescar las skills.
 ## Hooks (opcionales)
 
 Un hook te avisa a ti o a tu agente, en el momento justo, de que la wiki se ha quedado atrás. Todos
-los hooks menos `decisions` ejecutan el mismo notificador, `wiki/.wikipoke-hook.sh`, que imprime lo
+los hooks menos `decisions` y `context` ejecutan el mismo notificador, `wiki/.wikipoke-hook.sh`, que imprime lo
 que encuentra `drift`, se queda en silencio cuando la wiki está al día y nunca falla ni llama a un
 modelo. Ninguno escribe la wiki. La cobertura se queda fuera a propósito: ese backlog está pensado
 para sobrevivir a todas las pasadas, y un notificador que lo repite en cada commit y en cada inicio
@@ -436,11 +442,42 @@ wikipoke hooks remove claude          # take one out
 | `cursor` | `.cursor/rules/wikipoke.mdc` | una regla que Cursor lee en cada sesión |
 | `agents` | un bloque delimitado en `AGENTS.md`, que se crea si no existe | Codex y cualquier agente que lea `AGENTS.md` |
 | `decisions` | su propio bloque en `AGENTS.md`, y `wiki/.inbox/.gitignore` | nunca: pide a los agentes que apunten decisiones mientras trabajan ([caso de uso 5](#5-las-decisiones-detrás-del-código)) |
+| `context` | una entrada `PreToolUse` en `.claude/settings.json`; `.opencode/plugin/wikipoke-context.js` donde el proyecto usa OpenCode | cuando el agente abre o edita un fichero que documenta una página ([abajo](#el-hook-context)) |
 
 El notificador se escribe con el primer hook que lo ejecuta y se borra con el último. `decisions` no
 lo ejecuta, así que por sí solo no avisa a nadie de que la wiki va por detrás: combínalo con uno que
 sí lo haga. `hooks remove decisions` conserva el fichero de ignorados de la bandeja mientras siga
 habiendo notas dentro.
+
+### El hook `context`
+
+El notificador dice cuándo la wiki va por detrás; `context` dice dónde está. Antes de que Claude
+Code lea, edite o escriba un fichero, ejecuta el notificador en su otro modo, `sh
+wiki/.wikipoke-hook.sh context`, que pasa la llamada a `wikipoke pages --hook`. Cuando hay páginas
+que documentan ese fichero, el agente recibe unas líneas junto al resultado de la herramienta:
+
+```text
+src/billing/invoice.ts is constrained by a decision recorded in the code wiki. Keep to it, or tell the person before departing from it:
+- wiki/decisions/round-per-total.md: Why invoices round once per total, not per line.
+The code wiki documents src/billing/invoice.ts; a change here may leave these pages stale. Read the page before exploring further: it maps the flow and cites the lines.
+- wiki/components/billing.md (entity): What the billing module owns, from cart to invoice.
+```
+
+Cada página se nombra una vez por sesión, y una decisión una vez más, la primera vez que el agente
+edita código que esa decisión restringe. Un fichero que no documenta ninguna página, una página
+`deprecated`, un CLI que no está y cualquier cosa que falle no producen nada: el hook se ejecuta
+antes de cada fichero que abre un agente, así que nunca falla ni bloquea. Responde en una quinta
+parte de segundo y no llama a ningún modelo. Lo único que escribe es la lista de páginas que ya ha
+nombrado, un fichero pequeño por sesión en la carpeta temporal del sistema; nada en el repositorio.
+
+En OpenCode el plugin hace lo mismo después de ejecutar la herramienta, añadiendo las líneas a su
+resultado. Los demás agentes no tienen ese hook: los bloques `agents` y `cursor` les dicen que
+ejecuten `wikipoke pages <fichero>` antes de cambiar un fichero, y `wikipoke-implement` lo hace como
+un paso más.
+
+Es el único hook que habla mientras el agente trabaja y no al empezar una sesión, por eso `init`
+nunca lo marca por su cuenta. No avisa de que la wiki va por detrás: mantén un notificador al
+lado.
 
 ## Ficheros que gestiona wikipoke
 
@@ -579,6 +616,49 @@ Las mismas ejecuciones enseñaron más que tokens:
 > llevó 1,6M de tokens), y 4 de 24 ejecuciones en Laravel en las que el modelo no devolvió ninguna
 > respuesta. Esto mide estos repositorios, no el tuyo.
 
+## Frente a otras herramientas
+
+Otras herramientas también dan una wiki a un código. Lo que distingue a wikipoke no es que un
+agente escriba las páginas, eso lo hacen casi todas, sino lo que le pasa a una página cuando el
+código sigue adelante. A diciembre de 2026, según la documentación de cada proyecto:
+
+| | Quién la escribe | Dónde vive | Cuando cambia el código | El porqué detrás del código |
+| --- | --- | --- | --- | --- |
+| [DeepWiki](https://docs.devin.ai/work-with-devin/deepwiki-mcp), [Google Code Wiki](https://codewiki.google) | el servicio, la wiki entera de una vez | alojada; repos públicos, los privados de pago o nada | el servicio la regenera | lo que muestra el código |
+| [deepwiki-open](https://github.com/AsyncFuncAI/deepwiki-open), OpenDeepWiki, [CodeWiki](https://arxiv.org/abs/2510.24428) | un pipeline que ejecutas tú, la wiki entera de una vez | tu máquina | lo vuelves a ejecutar | lo que muestra el código |
+| Skills según la [LLM wiki de Karpathy](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) | tu agente, página a página | Markdown en una carpeta | el siguiente ingest, si alguien lo lanza | lo que dicen las fuentes |
+| [Swimm](https://swimm.io) | personas, con fragmentos atados al código | su plataforma y el repositorio | los cambios rutinarios se sincronizan, el resto se marca en CI | lo que escriben las personas |
+| [Mintlify Autopilot](https://www.mintlify.com/docs/autopilot), acciones de docs-drift | un agente en CI | tu web de documentación | el agente propone un pull request | lo que muestra el código |
+| **wikipoke** | tu agente, página a página, con una persona revisando cada pasada | Markdown en el repositorio, un bundle [OKF](https://github.com/open-knowledge-format/open-knowledge-format) | `check drift` nombra las páginas desfasadas y cada cita que movió el diff; el agente reescribe esas | páginas de decisión, escritas cuando se toman las decisiones |
+
+**Por qué `ruta:línea`, si un grep del fichero entero bastaría.** Algunas skills de LLM wiki dejan
+fuera las citas a líneas y los hashes de las fuentes a propósito: los errores que vieron eran un
+valor que faltaba en su fuente, y eso lo encuentra una búsqueda en el fichero entero. En código el
+fallo caro es el otro: el valor sigue en el fichero y el código de alrededor ahora hace otra cosa.
+"El ajuste se suma al saldo" sigue siendo cierto para un grep después de que cambie el signo. Una
+cita ata la frase a las líneas en que se apoya, así que `drift` sabe qué afirmaciones tocó un diff y
+adónde fue cada línea, y `lint` sabe cuándo una cae ahora en una línea en blanco o en un cierre de
+bloque. En la aplicación Laravel de arriba, una página que dejaba poco claro el signo de un ajuste
+llevó a dos respuestas de cada tres a decirlo al revés, con seguridad. Lo que lo arregló fue una
+frase mejor; lo que encontró la página fue la pregunta, y lo que mantiene cierta la frase corregida
+es la cita que tiene debajo.
+
+**Por qué un hash junto al commit.** Una pasada suele ejecutarse en una rama, y un squash o rebase
+merge tira el commit contra el que se comprobó cada página que tocó. Una wiki atada solo a commits
+aparece rota en main después de cada merge así; `sources_key:` mantiene cada página comprobable sea
+cual sea la forma de fusionar del equipo ([#3](https://github.com/webreactiva/wikipoke/issues/3)).
+
+**Por qué reconciliar en vez de regenerar.** Regenerar es sencillo y no conserva nada: una decisión
+que alguien explicó, una respuesta archivada después de una pregunta cara, un caso que un revisor
+pidió separar en dos, todo se va con la siguiente ejecución. Wikipoke reescribe solo las páginas
+cuyo código se movió, y solo cuando alguien lanza la pasada, que es el precio: nada actualiza la
+wiki por su cuenta, y nada cambió en ella sin que alguien lo pidiera.
+
+**Lo que no hace.** No hay servicio alojado ni ventana de chat: la interfaz es el agente que ya
+usas. No dibuja diagramas propios. No recorre la wiki entera salvo que se lo pidas
+(`/wikipoke-ingest all`). Y no afirma ganar a un `AGENTS.md` bien cuidado más `grep`, que aún no
+está medido.
+
 ## `wikipoke check`
 
 ```sh
@@ -587,6 +667,7 @@ wikipoke check drift        # commits not indexed, stale pages, citations the co
 wikipoke check coverage     # tracked files no page's `sources:` claims
 wikipoke check lint         # fields, types, links, citations, dead and over-broad sources, orphans
 wikipoke key [<page>...]    # what each page's sources hash to now, for its `sources_key:`
+wikipoke pages <file>...    # the pages that claim or cite each file, decisions first, and whether they are stale
 ```
 
 `--json` para las skills, `--strict` para salir con 1 ante cualquier hallazgo salvo el aviso de
@@ -618,6 +699,24 @@ Esta línea es información: no hace fallar nada, ni siquiera con `--strict`. `-
 ha habido ninguna, los 30 días cuentan desde el primer día del log, así que a una wiki recién
 sembrada no le toca todavía. `check drift` nunca la imprime, así que el notificador sigue callado
 con una wiki al día.
+
+`wikipoke pages` pregunta al índice al revés: de un fichero a las páginas que lo documentan.
+
+```text
+$ wikipoke pages src/lib/drift.ts
+src/lib/drift.ts
+  decisions/content-key           decision  Why every page carries a content key… (cites :179, :184)
+  components/checks               entity    What drift, coverage and lint each decide… (cites :69, :140)
+  concepts/two-axes-of-staleness  concept   Why the wiki tracks both a repository checkpoint… stale
+```
+
+Una página aparece cuando su `sources:` reclama el fichero o su cuerpo cita una línea de él. Las
+decisiones van primero, y una `deprecated` al final, con la página que la sustituyó; `stale` y
+`unchecked` dicen lo mismo que diría drift. Un fichero que no documenta ninguna página lo dice, y
+también si es `.wikipokeignore` quien lo deja fuera a propósito. Las rutas se leen desde donde las
+escribes. `--json` da lo mismo para las skills; `--hook` lee en su lugar la llamada de un agente por
+stdin, para [el hook `context`](#el-hook-context). Lee e imprime, como todos los comandos salvo
+`init` y `hooks`.
 
 ## `wikipoke atlas`
 
@@ -680,19 +779,26 @@ fichero, en una línea en blanco o en un corchete de cierre suelto. El contrato 
 tipos de página.
 
 **Se lee sin wikipoke.** Una wiki es también un bundle
-[Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format) v0.2: cada
+[Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) v0.3: cada
 fichero que no sea `index.md` ni `log.md` tiene un frontmatter que lee un parser YAML estricto, con
-un `type`; `index.md` declara `okf_version: "0.2"`; y `log.md` lista las pasadas de la más nueva a
-la más antigua, con un encabezado `## YYYY-MM-DD` por día. `lint` avisa cuando una página,
-`CONVENTIONS.md` o el log se apartan de eso; a una wiki hecha con un wikipoke anterior le reescribe
-el log la siguiente pasada que lo escriba. Cada documento de la wiki de este repositorio carga sin
-errores en el parser del agente de referencia de OKF. Las páginas llevan más de lo que pide OKF
-(`sources:`, `synced:`, `responsibility:`); OKF permite claves extra. Las skills también escriben
+un `type`; `index.md` declara `okf_version: "0.3"`, y puede llevar el `title` de la wiki y una
+`description` de una frase; y `log.md` lista las pasadas de la más nueva a la más antigua, con un
+encabezado `## YYYY-MM-DD` por día. `lint` avisa cuando una página, `CONVENTIONS.md`, el índice o
+el log se apartan de eso, también si el índice aún declara `"0.2"`; la siguiente pasada que escriba
+el índice o el log pone al día una wiki anterior. Las páginas llevan más de lo que pide OKF
+(`synced:`, `responsibility:`, `confidence:`); un lector OKF debe conservar las claves que no
+conoce y no puede rechazarlas. Hay un nombre que para OKF significa otra cosa: su `sources:` es una
+lista de mapas `{ resource: … }` que dicen de dónde salió un concepto, y el de wikipoke es la lista
+de rutas y globs de código que documenta una página. Un lector OKF avisa de esas entradas y las
+ignora; wikipoke conserva el nombre, del que dependen todas las wikis ya escritas. Las skills también escriben
 las claves de confianza propias de OKF: `generated:` cuando una pasada escribe o reescribe las
 afirmaciones de una página, `verified:` cuando una pasada vuelve a leer el código y la página sigue
 siendo cierta, cada una con quién lo hizo (`claude-code/<model>`, `human:<id>`) y cuándo. Así, una
 página que solo se volvió a comprobar se lee distinta de una que se reescribió; `lint` comprueba su
-forma.
+forma. Como dice OKF 0.3, una verificación anterior a la última reescritura ya no cuenta: la página
+espera a la siguiente. Una decisión revertida lleva `status: deprecated` y `superseded_by:`, el par
+propio de OKF, así que un lector OKF que filtra el conocimiento vigente sigue el enlace hasta la
+decisión en vigor.
 
 ## Desinstalar
 

@@ -34,6 +34,7 @@ const TOUCHES: Record<HookName, string> = {
   cursor: ".cursor/rules/wikipoke.mdc · committed",
   agents: "a block in AGENTS.md · committed",
   decisions: "a block in AGENTS.md, notes in the wiki's .inbox/ · notes never committed",
+  context: "PreToolUse hook in .claude/settings.json, and an OpenCode plugin where used · committed",
 };
 
 /** The checklist's hints: a few words each, the note above says the rest. */
@@ -44,6 +45,7 @@ const SHORT: Record<HookName, string> = {
   cursor: "a rule Cursor always reads",
   agents: "for Codex and other agents",
   decisions: "agents note decisions as they work",
+  context: "a file's pages, when an agent opens it",
 };
 
 /**

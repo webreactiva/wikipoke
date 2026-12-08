@@ -3,8 +3,9 @@
 // `init` writes what every wiki needs: the schema, the ignore list and the skills. Hooks are
 // optional and only installed on request (`wikipoke hooks add <name>`). Most run the wiki's
 // notifier at a moment where knowing that the wiki is behind is useful: after a commit, or when an
-// agent starts a session. One, `decisions`, asks the agent to jot down the decisions it makes in
-// the wiki's inbox instead. None of them writes the wiki.
+// agent starts a session. `context` runs the same script in its other mode, to name the pages of
+// each file an agent opens or edits. One, `decisions`, asks the agent to jot down the decisions it
+// makes in the wiki's inbox instead. None of them writes the wiki.
 //
 // Everything written here is spelled for this repository's wiki directory: the templates carry a
 // {{WIKI}} placeholder, so a project that keeps its wiki in docs/wiki gets skills, hooks and a
@@ -50,7 +51,7 @@ export interface Hook {
   signs: string[];
 }
 
-export type HookName = "git" | "claude" | "opencode" | "cursor" | "agents" | "decisions";
+export type HookName = "git" | "claude" | "opencode" | "cursor" | "agents" | "decisions" | "context";
 
 /**
  * A hook plus what this repository says about it right now. `outdated` means installed, but its
@@ -76,6 +77,26 @@ const notify = (wiki: string): string => `sh "$CLAUDE_PROJECT_DIR/${notifier(wik
 /** Whether settings text runs this wiki's notifier, as written now or as 0.4 wrote it (`sh wiki/…`). */
 const runsNotifier = (text: string, wiki: string): boolean =>
   text.includes(`$CLAUDE_PROJECT_DIR/${notifier(wiki)}`) || text.includes(`sh ${notifier(wiki)}`);
+/** The context hook's command: the same script, in the mode that names a file's pages. */
+const contextCommand = (wiki: string): string => `${notify(wiki)} context`;
+const CONTEXT_PLUGIN = ".opencode/plugin/wikipoke-context.js";
+/** Claude Code's file tools, by name: anchored, so a tool whose name merely starts with Read is left alone. */
+const CONTEXT_TOOLS = "^(Read|Edit|MultiEdit|Write|NotebookEdit)$";
+/** The two entries wikipoke keeps in `.claude/settings.json`, each under its own event. */
+const CLAUDE_ENTRIES = {
+  claude: {
+    event: "SessionStart",
+    entry: (wiki: string) => ({ matcher: "startup|resume", hooks: [{ type: "command", command: notify(wiki), timeout: 15 }] }),
+    // Any entry that runs the notifier in its plain mode, as written now or by an older version.
+    ours: (entry: string, wiki: string) => runsNotifier(entry, wiki) && !entry.includes(`${HOOK_FILE}\\" context`),
+  },
+  context: {
+    event: "PreToolUse",
+    entry: (wiki: string) => ({ matcher: CONTEXT_TOOLS, hooks: [{ type: "command", command: contextCommand(wiki), timeout: 10 }] }),
+    ours: (entry: string, wiki: string) => runsNotifier(entry, wiki) && entry.includes(`${HOOK_FILE}\\" context`),
+  },
+} as const;
+type ClaudeHook = keyof typeof CLAUDE_ENTRIES;
 const inboxIgnore = (root: string, wiki: string): string => join(root, wiki, INBOX_DIR, ".gitignore");
 const INBOX_IGNORE = `# ${MARKER}: decision notes are scratch work, never committed\n*\n`;
 const DECISIONS_SECTION = /^##\s+decisions worth recording\s*$/im;
@@ -89,8 +110,15 @@ const ignoresAll = (text: string | null): boolean =>
     .filter((line) => line && !line.startsWith("#"))
     .join("\n") === "*";
 
-/** The hooks that run the notifier. `decisions` is the one that does not: it asks for notes. */
-export const NOTIFIES = (name: HookName): boolean => name !== "decisions";
+/**
+ * The hooks that tell someone the wiki is behind. `decisions` asks for notes instead, and
+ * `context` names the pages of a file an agent opens: neither says the wiki owes work.
+ */
+export const NOTIFIES = (name: HookName): boolean => name !== "decisions" && name !== "context";
+/** The hooks that run the notifier script, in either of its modes: it lives as long as one does. */
+const RUNS_SCRIPT = (name: HookName): boolean => name !== "decisions";
+/** Whether the project shows signs of OpenCode, where the context hook has a plugin to write. */
+const usesOpencode = (root: string): boolean => HOOKS.opencode.signs.some((sign) => existsSync(join(root, sign)));
 
 /** The optional hooks: where each one lives, when it speaks, and what suggests the project uses it. */
 export const HOOKS: Record<HookName, Hook> = {
@@ -103,6 +131,9 @@ export const HOOKS: Record<HookName, Hook> = {
   agents: { where: AGENTS, when: "a note for Codex and any agent that reads AGENTS.md", signs: [AGENTS] },
   // No signs: capturing decisions is a habit a project chooses, nothing in a repository implies it.
   decisions: { where: AGENTS, when: "agents note their decisions for the next ingest", signs: [] },
+  // No signs either: it speaks on every file an agent opens, so it is asked for, never suggested.
+  // Claude Code always (like the skills, it cannot be detected), OpenCode where the project uses it.
+  context: { where: `${SETTINGS}, ${CONTEXT_PLUGIN}`, when: "names the pages of each file an agent opens", signs: [] },
 };
 
 const template = (name: string, wiki: string): string =>
@@ -243,6 +274,7 @@ const HOOK_FILES: Record<HookName, (root: string, wiki: string) => { path: strin
   cursor: (root, wiki) => ({ path: join(root, HOOKS.cursor.where), content: template("cursor-rule.mdc", wiki) }),
   agents: (root, wiki) => ({ path: join(root, AGENTS), content: template("agents-block.md", wiki) }),
   decisions: (root, wiki) => ({ path: join(root, AGENTS), content: template("agents-decisions.md", wiki) }),
+  context: (root, wiki) => ({ path: join(root, CONTEXT_PLUGIN), content: template("opencode-context.js", wiki) }),
 };
 
 /**
@@ -250,8 +282,14 @@ const HOOK_FILES: Record<HookName, (root: string, wiki: string) => { path: strin
  * a hook changes what someone's terminal or agent sees, so updating it waits for them to ask.
  */
 function outdated(root: string, wiki: string, name: HookName): boolean {
-  if (NOTIFIES(name) && read(join(root, notifier(wiki))) !== template("wikipoke-hook.sh", wiki)) return true;
-  if (name === "claude") return !(read(join(root, SETTINGS)) ?? "").includes(JSON.stringify(notify(wiki)));
+  if (RUNS_SCRIPT(name) && read(join(root, notifier(wiki))) !== template("wikipoke-hook.sh", wiki)) return true;
+  if (name === "claude") return !claudeEntryCurrent(root, wiki, "claude");
+  if (name === "context") {
+    if (!claudeEntryCurrent(root, wiki, "context")) return true;
+    // The plugin only where it was written: a project without OpenCode never had one.
+    const plugin = read(join(root, CONTEXT_PLUGIN));
+    return plugin !== null && plugin.includes(MARKER) && plugin !== template("opencode-context.js", wiki);
+  }
   const file = HOOK_FILES[name](root, wiki);
   if (!file) return false;
   const current = read(file.path) ?? "";
@@ -266,11 +304,12 @@ const INSTALLED: Record<HookName, (root: string, wiki: string) => boolean> = {
   // By the notifier it runs, not the marker: a post-commit the project owns gets that line added by
   // hand, and never the marker, which would hand the whole file to wikipoke.
   git: (root, wiki) => read(postCommitPath(root))?.includes(notifier(wiki)) ?? false,
-  claude: (root, wiki) => runsNotifier(read(join(root, SETTINGS)) ?? "", wiki),
+  claude: (root, wiki) => claudeEntries(root, wiki, "claude").length > 0,
   opencode: (root) => read(join(root, HOOKS.opencode.where))?.includes(MARKER) ?? false,
   cursor: (root) => read(join(root, HOOKS.cursor.where))?.includes(MARKER) ?? false,
   agents: (root) => BLOCK.test(read(join(root, AGENTS)) ?? ""),
   decisions: (root) => DECISIONS_BLOCK.test(read(join(root, AGENTS)) ?? ""),
+  context: (root, wiki) => claudeEntries(root, wiki, "context").length > 0 || (read(join(root, CONTEXT_PLUGIN))?.includes(MARKER) ?? false),
 };
 
 /** Every optional hook, whether it is installed, and whether the project shows signs of using it. */
@@ -302,9 +341,16 @@ const ADD: Record<HookName, HookAction> = {
   claude(root, wiki, out) {
     // The briefing points at a skill, so Claude Code has to be able to see the skills.
     writeSkills(root, CLAUDE_SKILLS, wiki, out);
-    const outcome = wireClaude(root, wiki);
+    const outcome = wireClaude(root, wiki, "claude");
     if (outcome === "manual") out.manual.push(`${SETTINGS} could not be read as JSON. Add a SessionStart hook running \`${notify(wiki)}\` to it.`);
     else if (outcome !== "kept") out[outcome].push(SETTINGS);
+  },
+  context(root, wiki, out) {
+    const outcome = wireClaude(root, wiki, "context");
+    if (outcome === "manual")
+      out.manual.push(`${SETTINGS} could not be read as JSON. Add a PreToolUse hook on ${CONTEXT_TOOLS} running \`${contextCommand(wiki)}\` to it.`);
+    else if (outcome !== "kept") out[outcome].push(SETTINGS);
+    if (usesOpencode(root)) place(root, join(root, CONTEXT_PLUGIN), template("opencode-context.js", wiki), out);
   },
   opencode: (root, wiki, out) => place(root, join(root, HOOKS.opencode.where), template("opencode-plugin.js", wiki), out),
   cursor: (root, wiki, out) => place(root, join(root, HOOKS.cursor.where), template("cursor-rule.mdc", wiki), out),
@@ -333,9 +379,15 @@ const REMOVE: Record<HookName, HookAction> = {
   },
   claude(root, wiki, out) {
     // The skills in .claude/skills stay: they are skills, not a hook, and `uninstall` takes them.
-    const outcome = unwireClaude(root, wiki);
+    const outcome = unwireClaude(root, wiki, "claude");
     if (outcome === "removed") out.removed.push(`${SETTINGS} (SessionStart hook)`);
     if (outcome === "manual") out.manual.push(`Remove the \`${notify(wiki)}\` SessionStart hook from ${SETTINGS} by hand.`);
+  },
+  context(root, wiki, out) {
+    const outcome = unwireClaude(root, wiki, "context");
+    if (outcome === "removed") out.removed.push(`${SETTINGS} (PreToolUse hook)`);
+    if (outcome === "manual") out.manual.push(`Remove the \`${contextCommand(wiki)}\` PreToolUse hook from ${SETTINGS} by hand.`);
+    unplace(root, join(root, CONTEXT_PLUGIN), out);
   },
   opencode: (root, _wiki, out) => unplace(root, join(root, HOOKS.opencode.where), out),
   cursor: (root, _wiki, out) => unplace(root, join(root, HOOKS.cursor.where), out),
@@ -384,7 +436,7 @@ function removeBlock(root: string, pattern: RegExp, label: string, out: Report):
 /** Installs the named hooks, and the notifier they all run. */
 export function addHooks(root: string, names: HookName[], wiki: string = wikiDir(root)): Report {
   const out = report();
-  if (names.some(NOTIFIES)) place(root, join(root, notifier(wiki)), template("wikipoke-hook.sh", wiki), out, { mode: 0o755 });
+  if (names.some(RUNS_SCRIPT)) place(root, join(root, notifier(wiki)), template("wikipoke-hook.sh", wiki), out, { mode: 0o755 });
   for (const name of names) ADD[name](root, wiki, out);
   return out;
 }
@@ -406,7 +458,7 @@ export function update(root: string): Report {
 export function removeHooks(root: string, names: HookName[], wiki: string = wikiDir(root)): Report {
   const out = report();
   for (const name of names) REMOVE[name](root, wiki, out);
-  if (!hookStatus(root, wiki).some((hook) => hook.installed && NOTIFIES(hook.name))) unplace(root, join(root, notifier(wiki)), out);
+  if (!hookStatus(root, wiki).some((hook) => hook.installed && RUNS_SCRIPT(hook.name))) unplace(root, join(root, notifier(wiki)), out);
   return out;
 }
 
@@ -429,50 +481,70 @@ function withoutBlock(text: string, pattern: RegExp): string {
   return after ? `${before}\n\n${after}` : `${before}\n`;
 }
 
-/** `.claude/settings.json` as far as wikipoke reads it: one entry among whatever else is in there. */
+/** `.claude/settings.json` as far as wikipoke reads it: its entries among whatever else is in there. */
 interface ClaudeSettings {
-  hooks?: { SessionStart?: unknown[] } & Record<string, unknown>;
+  hooks?: Record<string, unknown[] | undefined>;
   [key: string]: unknown;
 }
 
-/** Adds one SessionStart hook to `.claude/settings.json`, keeping everything else in it. */
-function wireClaude(root: string, wiki: string): Placed | "manual" {
+function readSettings(root: string): ClaudeSettings | null {
+  try {
+    const settings: unknown = JSON.parse(read(join(root, SETTINGS)) ?? "{}");
+    return settings && typeof settings === "object" && !Array.isArray(settings) ? (settings as ClaudeSettings) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The entries under one hook's event that are wikipoke's, as JSON text. */
+function claudeEntries(root: string, wiki: string, hook: ClaudeHook): string[] {
+  const { event, ours } = CLAUDE_ENTRIES[hook];
+  const list = readSettings(root)?.hooks?.[event];
+  return (Array.isArray(list) ? list : []).map((entry) => JSON.stringify(entry)).filter((entry) => ours(entry, wiki));
+}
+
+/**
+ * Whether the one entry wikipoke keeps for a hook runs what this version would, on the tools it
+ * would. A timeout the project changed by hand is the project's, and does not make it outdated.
+ */
+function claudeEntryCurrent(root: string, wiki: string, hook: ClaudeHook): boolean {
+  const entries = claudeEntries(root, wiki, hook);
+  const wanted = CLAUDE_ENTRIES[hook].entry(wiki);
+  const [only] = entries;
+  if (entries.length !== 1 || !only) return false;
+  const entry = JSON.parse(only) as { matcher?: unknown };
+  return entry.matcher === wanted.matcher && wanted.hooks.every((h) => only.includes(JSON.stringify(h.command)));
+}
+
+/** Adds one hook entry to `.claude/settings.json`, keeping everything else in it. */
+function wireClaude(root: string, wiki: string, hook: ClaudeHook): Placed | "manual" {
   const path = join(root, SETTINGS);
   const raw = read(path);
-  let settings: unknown;
-  try {
-    settings = raw === null ? {} : JSON.parse(raw);
-  } catch {
-    return "manual";
-  }
-  if (!settings || typeof settings !== "object" || Array.isArray(settings)) return "manual";
-  const config = settings as ClaudeSettings;
+  const config = readSettings(root);
+  if (!config) return "manual";
+  if (claudeEntryCurrent(root, wiki, hook)) return "kept";
+  const { event, entry, ours } = CLAUDE_ENTRIES[hook];
   config.hooks ??= {};
-  config.hooks.SessionStart ??= [];
-  if (JSON.stringify(config.hooks.SessionStart).includes(JSON.stringify(notify(wiki)))) return "kept";
-  // An older command for the same notifier is replaced, not kept beside the new one.
-  config.hooks.SessionStart = config.hooks.SessionStart.filter((entry) => !runsNotifier(JSON.stringify(entry), wiki));
-  config.hooks.SessionStart.push({ matcher: "startup|resume", hooks: [{ type: "command", command: notify(wiki), timeout: 15 }] });
+  // An older entry for the same hook is replaced, not kept beside the new one.
+  const others = (config.hooks[event] ?? []).filter((e) => !ours(JSON.stringify(e), wiki));
+  config.hooks[event] = [...others, entry(wiki)];
   write(path, `${JSON.stringify(config, null, 2)}\n`);
   return raw === null ? "created" : "updated";
 }
 
-function unwireClaude(root: string, wiki: string): "removed" | "manual" | null {
+function unwireClaude(root: string, wiki: string, hook: ClaudeHook): "removed" | "manual" | null {
   const path = join(root, SETTINGS);
   const raw = read(path);
   if (raw === null || !runsNotifier(raw, wiki)) return null;
-  let config: ClaudeSettings;
-  try {
-    config = JSON.parse(raw) as ClaudeSettings;
-  } catch {
-    return "manual";
-  }
-  const start = (config.hooks?.SessionStart ?? []).filter((entry) => !runsNotifier(JSON.stringify(entry), wiki));
-  if (config.hooks) {
-    if (start.length) config.hooks.SessionStart = start;
-    else delete config.hooks.SessionStart;
-    if (!Object.keys(config.hooks).length) delete config.hooks;
-  }
+  const config = readSettings(root);
+  if (!config) return "manual";
+  const { event, ours } = CLAUDE_ENTRIES[hook];
+  const list = config.hooks?.[event] ?? [];
+  const kept = list.filter((e) => !ours(JSON.stringify(e), wiki));
+  if (kept.length === list.length || !config.hooks) return null;
+  if (kept.length) config.hooks[event] = kept;
+  else delete config.hooks[event];
+  if (!Object.keys(config.hooks).length) delete config.hooks;
   if (!Object.keys(config).length) {
     rmSync(path);
     prune(dirname(path), root);

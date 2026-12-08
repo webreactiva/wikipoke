@@ -1,5 +1,7 @@
 ---
-okf_version: "0.2"
+okf_version: "0.3"
+title: The wikipoke wiki
+description: What wikipoke's own repository knows about itself, written and kept by its skills.
 ---
 
 # The wikipoke wiki

@@ -60,10 +60,12 @@ same subject, and the `entity`, `flow` and `concept` pages the decision affects.
 - **One already, and the new decision reverses it**: a new page, and the old one is superseded.
   The old page keeps its body, which is the history, and opens with one line linking to the new
   page and saying when and by whom it was reversed. The new page links back and says what it
-  replaces. The old page gains `status: deprecated` only when the code stops doing what it says:
+  replaces. The old page gains `status: deprecated`, with `superseded_by:` naming the new page
+  (`./<new-slug>.md`), only when the code stops doing what it says:
   at once if the code already follows the new decision; if the new one is planned (§4), the old
   page stays in force, its line says a planned decision will reverse it, and the ingest that
-  drops `planned:` from the new page marks the old one `status: deprecated`.
+  drops `planned:` from the new page marks the old one `status: deprecated`, with its
+  `superseded_by:`.
 
 ## 4. Read the code
 
