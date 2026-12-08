@@ -90,7 +90,7 @@ function seed(root: string, wiki = "wiki"): void {
   wikipoke(root, "init", ...(wiki === "wiki" ? [] : ["--dir", wiki]));
   page(root, "architecture.md", { type: "architecture", sources: ["src/cli.js"], body: "See [billing](./components/billing.md).", wiki });
   page(root, "components/billing.md", { body: "Back to [the map](../architecture.md).", wiki });
-  put(root, `${wiki}/index.md`, "# Wiki\n\n- [Architecture](./architecture.md)\n- [Billing](./components/billing.md)\n");
+  put(root, `${wiki}/index.md`, '---\nokf_version: "0.3"\n---\n\n# Wiki\n\n- [Architecture](./architecture.md)\n- [Billing](./components/billing.md)\n');
   // Seeded today: a log that starts a month back is due a deep lint pass, and check would say so.
   put(root, `${wiki}/log.md`, `# Log\n\n## ${daysAgo(0)}\n\n* **wikipoke-ingest (seed)**: seeded\n`);
   put(root, `${wiki}/.wikipoke-state.json`, JSON.stringify({ version: 1, last_indexed_commit: git(root, "rev-parse", "HEAD") }));
@@ -634,7 +634,7 @@ test("lint warns about frontmatter a strict YAML parser reads differently, and i
     ["summary: first\n  second line", /is not `key: value` or `- item`/],
     ["generated: { by: opus }", /is not `\{ by: <actor>, at: <datetime> \}`/],
     ["generated: { by: opus, at: 2026-10-11T14:00:00Z }", /not an actor/],
-    ["verified: { by: human:daniel, at: 2026-10-11 }", /not an ISO 8601 time/],
+    ["verified: { by: human:daniel, at: 2026-10-11T14:00 }", /not an ISO 8601 time/],
   ];
   for (const [line, reason] of warns) {
     const found = yamlProblems(front(line));
@@ -654,6 +654,9 @@ test("lint warns about frontmatter a strict YAML parser reads differently, and i
     "generated: { by: claude-code/claude-opus-5-5, at: 2026-10-11T14:00:00Z }",
     "verified: { by: human:daniel, at: 2026-10-11T16:30:00+02:00 }",
     "verified: { by: process:nightly, at: 2026-10-11T02:00Z }",
+    // OKF v0.3: any `<scheme>:<id>` is an actor, and a bare date or a quoted time is a time.
+    "verified: { by: human:daniel, at: 2026-10-11 }",
+    "verified: { by: team:billing, at: '2026-10-11T16:30:00Z' }",
   ])
     assert.deepEqual(yamlProblems(front(line)), [], line);
 
@@ -1606,4 +1609,148 @@ test("atlas serves the wiki live, hands out only tracked files, and says when a 
   } finally {
     await served.close();
   }
+});
+
+interface PagesJson {
+  file: string;
+  pages: { id: string; type: string; via: string[]; lines: number[]; state: string; status?: string; planned?: boolean }[];
+  ignored?: true;
+}
+
+test("pages names the pages that claim or cite a file, decisions first, and whether the code moved past them", () => {
+  const root = repo({ "lib/util.js": "export const id = (x) => x;\n" });
+  seed(root);
+  page(root, "decisions/round-per-total.md", { type: "decision", sources: ["src/cli.js"], body: "Totals are rounded once, `src/billing/invoice.js:1`." });
+  page(root, "decisions/old-rounding.md", { type: "decision", sources: ["src/billing/invoice.js"] });
+  put(root, "wiki/decisions/old-rounding.md", read(root, "wiki/decisions/old-rounding.md").replace("---\n\n", "status: deprecated\n---\n\n"));
+  git(root, "add", "-A");
+  git(root, "commit", "-qm", "decisions");
+
+  const [invoice] = json<PagesJson[]>(root, "pages", "src/billing/invoice.js", "--json");
+  assert.deepEqual(invoice?.pages.map((p) => [p.id, p.via.join("+"), p.state]), [
+    ["decisions/round-per-total", "cites", "current"],
+    ["components/billing", "sources", "current"],
+    ["decisions/old-rounding", "sources", "current"],
+  ], "a live decision first, a reversed one last");
+  assert.deepEqual(invoice?.pages[0]?.lines, [1]);
+
+  // A path from a subdirectory reads from where it is typed; an edit makes the page stale.
+  put(root, "src/billing/invoice.js", "export const total = 2;\n");
+  const res = spawnSync(process.execPath, [cli, "pages", "invoice.js"], { cwd: join(root, "src/billing"), encoding: "utf8" });
+  assert.equal(res.status, 0);
+  assert.match(res.stdout, /^src\/billing\/invoice\.js\n {2}decisions\/round-per-total .*\(cites :1\)\n {2}components\/billing .* stale/m);
+
+  // A file nothing documents says where to go, unless the ignore list keeps it out on purpose.
+  assert.match(wikipoke(root, "pages", "lib/util.js").out, /no page documents it -> wikipoke-ingest lib\/util\.js/);
+  put(root, "wiki/.wikipokeignore", "docs/**\n");
+  assert.equal(json<PagesJson[]>(root, "pages", "docs/guide.md", "--json")[0]?.ignored, true);
+  // Nothing to look up is a usage error, and so is a path outside the repository.
+  assert.equal(wikipoke(root, "pages").code, 2);
+  assert.match(wikipoke(root, "pages", "../elsewhere.js").out, /not code in this repository/);
+});
+
+test("the context hook names a file's pages once per session, and its decisions again when the agent edits it", () => {
+  const root = repo();
+  seed(root);
+  page(root, "decisions/round-per-total.md", { type: "decision", sources: ["src/billing/invoice.js"] });
+  git(root, "add", "-A");
+  git(root, "commit", "-qm", "decision");
+  const session = `test-${process.pid}-${Date.now()}`;
+  const call = (tool: string, file: string, extra: Record<string, unknown> = {}): string =>
+    spawnSync(process.execPath, [cli, "pages", "--hook"], {
+      cwd: root,
+      encoding: "utf8",
+      input: JSON.stringify({ session_id: session, hook_event_name: "PreToolUse", tool_name: tool, tool_input: { file_path: join(root, file) }, ...extra }),
+    }).stdout;
+  const context = (out: string): string => (JSON.parse(out) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext;
+
+  const first = context(call("Read", "src/billing/invoice.js"));
+  assert.match(first, /The code wiki documents src\/billing\/invoice\.js/);
+  assert.match(first, /- wiki\/decisions\/round-per-total\.md: documents decisions\/round-per-total\.md/);
+  assert.match(first, /- wiki\/components\/billing\.md \(entity\)/);
+  assert.equal(call("Read", "src/billing/tax.js"), "", "the same pages are not named twice in a session");
+  const edit = context(call("Edit", "src/billing/invoice.js"));
+  assert.match(edit, /is constrained by a decision recorded in the code wiki/);
+  assert.doesNotMatch(edit, /components\/billing/, "only the decision comes back, the moment the code it constrains changes");
+  assert.equal(call("Edit", "src/billing/invoice.js"), "");
+
+  // Silent for anything that is not a file tool, a file no page documents, a page itself, or bad input.
+  assert.equal(call("Bash", "src/billing/invoice.js"), "");
+  assert.equal(call("Read", "README.md"), "");
+  assert.equal(call("Read", "wiki/components/billing.md"), "");
+  const garbage = spawnSync(process.execPath, [cli, "pages", "--hook"], { cwd: root, encoding: "utf8", input: "not json" });
+  assert.equal(garbage.status, 0);
+  assert.equal(garbage.stdout, "");
+});
+
+test("hooks add context wires Claude Code before its file tools, and OpenCode only where it is used", () => {
+  const root = repo({ ".claude/settings.json": '{"permissions":{"allow":["Bash(ls)"]}}' });
+  seed(root);
+  wikipoke(root, "hooks", "add", "claude", "context");
+  const settings = JSON.parse(read(root, ".claude/settings.json"));
+  assert.deepEqual(settings.permissions, { allow: ["Bash(ls)"] });
+  assert.equal(settings.hooks.SessionStart.length, 1);
+  assert.equal(settings.hooks.PreToolUse[0].matcher, "^(Read|Edit|MultiEdit|Write|NotebookEdit)$");
+  assert.equal(settings.hooks.PreToolUse[0].hooks[0].command, 'sh "$CLAUDE_PROJECT_DIR/wiki/.wikipoke-hook.sh" context');
+  assert.ok(!existsSync(join(root, ".opencode/plugin/wikipoke-context.js")), "no OpenCode here");
+  assert.match(wikipoke(root, "hooks").out, /claude .* installed\n[\s\S]*context .* installed/);
+  assert.doesNotMatch(wikipoke(root, "hooks", "add", "context").out, /created|updated/, "idempotent");
+
+  // The notifier in context mode is what the entry runs: a tool call in, the pages out.
+  const answer = execFileSync("sh", ["wiki/.wikipoke-hook.sh", "context"], {
+    cwd: root,
+    encoding: "utf8",
+    input: JSON.stringify({ tool_name: "Read", tool_input: { file_path: join(root, "src/billing/tax.js") } }),
+    env: { ...process.env, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(":") },
+  });
+  assert.equal(answer, "", "with no CLI to find, context mode says nothing at all");
+
+  // Removing one leaves the other's entry, and context alone is not a notifier.
+  wikipoke(root, "hooks", "remove", "claude");
+  const left = JSON.parse(read(root, ".claude/settings.json"));
+  assert.equal(left.hooks.SessionStart, undefined);
+  assert.equal(left.hooks.PreToolUse.length, 1);
+  assert.ok(existsSync(join(root, "wiki/.wikipoke-hook.sh")), "context still runs the script");
+  assert.match(wikipoke(root, "hooks").out, /No notifier hook was installed: context says nothing about that/);
+  wikipoke(root, "hooks", "remove", "context");
+  assert.deepEqual(JSON.parse(read(root, ".claude/settings.json")), { permissions: { allow: ["Bash(ls)"] } });
+  assert.ok(!existsSync(join(root, "wiki/.wikipoke-hook.sh")));
+
+  const opencode = repo({ "opencode.json": "{}\n" });
+  seed(opencode);
+  wikipoke(opencode, "hooks", "add", "context");
+  assert.match(read(opencode, ".opencode/plugin/wikipoke-context.js"), /tool\.execute\.after/);
+  assert.match(read(opencode, ".opencode/plugin/wikipoke-context.js"), /"wiki\/\.wikipoke-hook\.sh", "context"/);
+  wikipoke(opencode, "hooks", "remove", "context");
+  assert.ok(!existsSync(join(opencode, ".opencode/plugin/wikipoke-context.js")));
+});
+
+test("the wiki is an OKF 0.3 bundle: index.md declares it, and a reversed decision names what replaced it", () => {
+  const root = repo();
+  seed(root);
+  const lint = (): LintJson => json<LintJson>(root, "check", "lint", "--json");
+  assert.deepEqual(lint().warnings.filter((w) => /index\.md/.test(w.message)), [], "the seed declares 0.3");
+
+  put(root, "wiki/index.md", read(root, "wiki/index.md").replace('"0.3"', '"0.2"'));
+  assert.match(lint().warnings.map((w) => w.message).join("\n"), /index\.md declares `okf_version: "0\.2"`; wikipoke writes Open Knowledge Format 0\.3/);
+  put(root, "wiki/index.md", read(root, "wiki/index.md").replace(/^---[\s\S]*?---\n\n/, ""));
+  assert.match(lint().warnings.map((w) => w.message).join("\n"), /index\.md has no frontmatter/);
+  put(root, "wiki/index.md", `---\nokf_version: "0.3"\ntitle: Demo\ndescription: What the demo knows about itself.\n---\n\n${read(root, "wiki/index.md")}`);
+  assert.deepEqual(lint().warnings.filter((w) => /index\.md/.test(w.message)), [], "a root title and description are OKF's too");
+
+  page(root, "decisions/queue.md", { type: "decision", body: "Replaces [the old queue](./old-queue.md); see [billing](../components/billing.md)." });
+  page(root, "decisions/old-queue.md", { type: "decision", body: "Reversed by [queue](./queue.md)." });
+  put(root, "wiki/index.md", `${read(root, "wiki/index.md")}- [Queue](./decisions/queue.md)\n- [Old](./decisions/old-queue.md)\n`);
+  const mark = (extra: string): void =>
+    put(root, "wiki/decisions/old-queue.md", read(root, "wiki/decisions/old-queue.md").replace(/^(status|superseded_by): .*\n/gm, "").replace(/\n---\n/, `\n${extra}---\n`));
+  const about = (id: string): string => [...lint().warnings, ...lint().errors].filter((f) => f.page === id).map((f) => f.message).join("\n");
+
+  mark("status: deprecated\n");
+  assert.match(about("decisions/old-queue"), /names no `superseded_by:`/);
+  mark("status: deprecated\nsuperseded_by: ./queue.md\n");
+  assert.equal(about("decisions/old-queue"), "");
+  mark("status: deprecated\nsuperseded_by: ./gone.md\n");
+  assert.match(about("decisions/old-queue"), /gone\.md/, "a successor that is not there is a broken link");
+  mark("status: retired\nsuperseded_by: ./queue.md\n");
+  assert.match(about("decisions/old-queue"), /unknown `status: retired`[\s\S]*goes with `status: deprecated`/);
 });

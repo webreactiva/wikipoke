@@ -5,15 +5,17 @@ responsibility: Why no hook updates the wiki automatically, and why the notifier
 sources:
   - templates/wikipoke-hook.sh
   - templates/post-commit
-synced: 66343b2
-sources_key: 1c9f3b262f4f
+  - src/lib/context.ts
+synced: b8a1e63
+sources_key: 3a08a821db4f
 related:
   - ../components/hooks.md
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+  - ../components/pages.md
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 verified: { by: claude-code/claude-opus-5-5, at: 2026-12-08T00:19:47Z }
 ---
 
-**Decision.** Every hook runs the same notifier, which reports and stops. Writing the wiki always
+**Decision.** Every hook that runs anything runs the same script, which reports and stops. Writing the wiki always
 takes a person launching `wikipoke-ingest`.
 
 **The discarded alternative** is the obvious one: a post-commit hook that calls an agent to
@@ -31,10 +33,22 @@ where people expect neither latency nor cost.
   matters. The notifier used to run `coverage` too; `aafa306` took it out, because a backlog is
   never clean on a wiki seeded honestly and the notifier had become one that speaks every time.
   The converse matters as much: with no CLI to run, silence would read as a current wiki, so since
-  `b43398e` it says in one line that the wiki goes unchecked (`templates/wikipoke-hook.sh:21`).
+  `b43398e` it says in one line that the wiki goes unchecked (`templates/wikipoke-hook.sh:27`).
 - **It exits early on an unseeded wiki.** No `.wikipoke-state.json`, nothing owed: installing
   wikipoke does not start nagging.
 
 The agent-facing hooks put the same output in front of a model instead of a person, which is the
 one place automation is welcome: the agent reads that the wiki is three commits behind and can
 *offer* to run the skill. The offer is still a person's to accept.
+
+**The `context` hook (`b8a1e63`) speaks while the agent works, and keeps the decision.** It runs the
+same script in its other mode (`templates/wikipoke-hook.sh:19`) and tells the agent which pages
+document the file it opens or edits ([the answer](../components/pages.md)), which is reading the wiki,
+not writing it. The three properties hold, with one turned around on purpose. It never fails: every
+path still ends in `exit 0`, and the CLI swallows any error in that mode. It never calls a model. It
+exits early on an unseeded wiki. But a missing CLI is silent in this mode (`templates/wikipoke-hook.sh:26`):
+the line saying the wiki goes unchecked is worth hearing once per session from the notifier, not
+before every file. The one thing it writes is the list of pages it already named this session, in
+the system's temporary folder, outside the repository; it never touches a page. It is not a
+notifier either, since it never says the wiki is behind, which is why the code counts it apart from
+the five ([the hooks](../components/hooks.md)).

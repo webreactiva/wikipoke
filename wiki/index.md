@@ -1,5 +1,7 @@
 ---
-okf_version: "0.2"
+okf_version: "0.3"
+title: The wikipoke wiki
+description: What wikipoke's own repository knows about itself, written and kept by its skills.
 ---
 
 # The wikipoke wiki
@@ -20,11 +22,12 @@ What this repository knows about itself. Start at
 
 ## Components
 
-- [components/cli.md](./components/cli.md) — how `src/bin/wikipoke.ts` dispatches the six commands and what each exit code means.
+- [components/cli.md](./components/cli.md) — how `src/bin/wikipoke.ts` dispatches the eight commands and what each exit code means.
 - [components/checks.md](./components/checks.md) — what drift, coverage and lint each decide, and why all three are deterministic and read-only.
 - [components/lib.md](./components/lib.md) — the git, frontmatter, glob and page-listing helpers the three checks share, and the constraints each one encodes.
 - [components/install.md](./components/install.md) — how init, update, hooks add/remove and uninstall write files without ever taking something the project owns.
-- [components/hooks.md](./components/hooks.md) — the six optional hooks, the one notifier five of them run, and why none of them can write the wiki.
+- [components/hooks.md](./components/hooks.md) — the seven optional hooks, the one script six of them run (as the notifier or in context mode), and why none of them can write the wiki.
+- [components/pages.md](./components/pages.md) — which pages document a file, from the code's side; the staleness verdict it shares with drift, and the once-per-session note the context hook builds on it.
 - [components/atlas.md](./components/atlas.md) — how `wikipoke atlas` turns the wiki into one snapshot that a browser page renders, served live or exported as a static site, without ever writing in the wiki.
 - [components/skills.md](./components/skills.md) — what each skill template instructs the agent to do, and the boundaries the wiki skills share.
 
@@ -45,6 +48,7 @@ What this repository knows about itself. Start at
 - [decisions/content-key.md](./decisions/content-key.md) — why every page also carries what its sources hashed to, beside the commit rather than instead of it, and why the CLI prints the key instead of writing it.
 - [decisions/interactive-init.md](./decisions/interactive-init.md) — why `wikipoke init` asks a person step by step with a bundled @clack/prompts, why agents never see it, and which of its choices are hard to undo.
 - [decisions/notify-never-write.md](./decisions/notify-never-write.md) — why no hook updates the wiki automatically, and why the notifier can never fail.
+- [decisions/okf-keys-unprefixed.md](./decisions/okf-keys-unprefixed.md) — why the wiki follows Open Knowledge Format 0.3 where OKF has a key of its own, and keeps `sources:` and its other keys unprefixed and with their own meaning.
 - [decisions/own-viewer.md](./decisions/own-viewer.md) — why the wiki is shown in wikipoke's own HTML viewer instead of a third-party one like Obsidian, and what that choice leaves open.
 - [decisions/plain-markdown-links.md](./decisions/plain-markdown-links.md) — why the wiki uses `[text](./page.md)` and reports `[[term]]` instead of resolving it.
 - [decisions/typescript-two-ways.md](./decisions/typescript-two-ways.md) — why the CLI runs from its TypeScript sources in development but ships compiled, and what that costs.

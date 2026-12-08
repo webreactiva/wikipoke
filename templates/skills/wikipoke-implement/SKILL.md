@@ -28,7 +28,9 @@ close: the work, plus how many notes wait for wikipoke-ingest
    is missing, record nothing and tell the person to add it from wikipoke's template
    `CONVENTIONS.md`.
 2. **Implement.** Follow the plan, the project's agent instructions and its conventions as
-   always. This skill changes nothing about how you write code.
+   always. This skill changes nothing about how you write code. Before you change a file,
+   `wikipoke pages <file>` names the decisions already recorded about it: keep to them, or tell
+   the person you are departing from one, and note the reversal like any other decision.
 3. **Note a decision when you make it**, not at the end, when the discarded alternative is
    already forgotten. One file per decision, never several in one, `{{WIKI}}/.inbox/YYYY-MM-DD-<slug>.md`, in the format
    the section gives: what you chose, what you discarded and why, whether it is reversible, the

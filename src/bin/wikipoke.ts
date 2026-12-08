@@ -4,9 +4,10 @@
 //
 //   wikipoke init [--dir <path>] [--yes]  the schema, the ignore list and the skills; re-run to refresh
 //   wikipoke update                       after an upgrade: the skills, and the hooks already installed
-//   wikipoke hooks [add|remove <name>...] optional hooks: git, claude, opencode, cursor, agents, decisions
+//   wikipoke hooks [add|remove <name>...] optional hooks: git, claude, opencode, cursor, agents, decisions, context
 //   wikipoke check [lint|drift|coverage]... [--against <ref>] [--json] [--strict] [-v]
 //   wikipoke key [<page>...] [--json]     the content key each page's sources: hash to right now
+//   wikipoke pages <file>... [--json]     the pages that document each file, and whether they are stale
 //   wikipoke atlas [--port <n>] [--out <dir>]  the wiki in a browser, live or as a static site
 //   wikipoke uninstall                    skills and hooks out; the wiki stays
 //
@@ -30,6 +31,8 @@ import type { CheckContext, ReportOptions } from "../lib/lib.ts";
 import { IGNORE_FILE, INBOX_DIR, KEY_LENGTH, STATE_FILE, asList, chooseWiki, color, commitExists, inboxNotes, listPages, readPage, repoRoot, sourcesKey, wikiDir, workingFiles } from "../lib/lib.ts";
 import type { LintResult } from "../lib/lint.ts";
 import * as lint from "../lib/lint.ts";
+import { hookAnswer } from "../lib/context.ts";
+import * as pagesFor from "../lib/pages.ts";
 import { interactiveInit } from "../lib/setup.ts";
 
 const CHECKS = ["drift", "coverage", "lint"] as const;
@@ -78,6 +81,12 @@ const HELP = `wikipoke: a code wiki that agents maintain
                                into its \`sources_key:\`. Every page when none is named. It is what
                                keeps a page checkable once a squash merge has thrown its commit away
       --json                   machine-readable, for the skills
+  wikipoke pages <file>...     the pages whose sources: claim each file or whose body cites it,
+                               decisions first, with what each is responsible for and whether the
+                               code has moved past it. Read before you change a file
+      --json                   machine-readable, for the skills
+      --hook                   read an agent's tool call on stdin and answer it as the context
+                               hook does: once per page and session, silent when nothing applies
   wikipoke atlas               browse the wiki at http://127.0.0.1:${DEFAULT_PORT}, redrawn as pages change
       --port <n>               another port
       --out <dir>              write it as a static site instead, citations linked to the remote
@@ -98,6 +107,7 @@ try {
       against: { type: "string" },
       out: { type: "string" },
       port: { type: "string" },
+      hook: { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean" },
     },
@@ -170,12 +180,12 @@ ${stale.join(", ")}: installed by an older wikipoke and left as they are. ` +
  * is the one who knows which row is theirs, and the exact command.
  */
 function invitation(): string {
-  // `decisions` alone feeds the wiki but tells nobody it is behind, so "no hook" would read as wrong.
-  const decisions = hookStatus(root, wiki).some((hook) => hook.installed && !NOTIFIES(hook.name));
+  // `decisions` and `context` tell nobody the wiki is behind, so "no hook" would read as wrong.
+  const others = hookStatus(root, wiki).filter((hook) => hook.installed && !NOTIFIES(hook.name)).map((hook) => hook.name);
   return [
     ``,
-    ...(decisions
-      ? [`No notifier hook was installed: decisions captures notes, but says nothing.`, `Notifiers are the only thing that ever tells you the wiki has fallen`]
+    ...(others.length
+      ? [`No notifier hook was installed: ${others.join(" and ")} ${others.length > 1 ? "say" : "says"} nothing about that.`, `Notifiers are the only thing that ever tells you the wiki has fallen`]
       : [`No hook was installed. Hooks are the only thing that ever tells you the wiki has fallen`]),
     `behind — \`wikipoke check\` speaks only when someone runs it — but each one changes what a`,
     `terminal or an agent session does, so wikipoke never adds one on its own.`,
@@ -325,6 +335,36 @@ if (command === "key") {
   // Not process.exit(): see the note at the end of this file. On a pipe stdout is written
   // asynchronously, and a wiki of a few hundred pages is more `--json` than a pipe's buffer holds —
   // which is exactly the output the ingest skill parses.
+} else if (command === "pages") {
+  // The context hook: an agent's tool call on stdin, an answer on stdout or nothing. It runs before
+  // every file an agent opens, so it must never fail, never block and never say anything twice.
+  if (flags.hook) {
+    let answer = "";
+    try {
+      answer = hookAnswer({ root, wikiDir: wikiPath, wiki }, readFileSync(0, "utf8"));
+    } catch {
+      // a hook that cannot answer says nothing, like a file no page documents
+    }
+    if (answer) console.log(answer);
+  } else {
+    if (!existsSync(join(wikiPath, "CONVENTIONS.md"))) {
+      console.error(`No ${wiki}/CONVENTIONS.md here: run \`wikipoke init\` first.`);
+      process.exit(1);
+    }
+    if (!rest.length) {
+      console.error("Name one or more files: wikipoke pages src/billing/invoice.ts");
+      process.exit(2);
+    }
+    const ctx: CheckContext = { root, wikiDir: wikiPath, wiki };
+    const outside = rest.filter((path) => pagesFor.fromRoot(root, wikiPath, path) === null);
+    if (outside.length) {
+      console.error(`not code in this repository: ${outside.join(", ")}`);
+      process.exit(2);
+    }
+    const results = pagesFor.run(ctx, rest.map((path) => pagesFor.fromRoot(root, wikiPath, path) as string));
+    if (flags.json) console.log(JSON.stringify(results, null, 2));
+    else pagesFor.report(results);
+  }
 } else if (command !== "check") {
   console.error(`unknown command: ${command}\n\n${HELP}`);
   process.exit(2);

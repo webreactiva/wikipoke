@@ -85,7 +85,7 @@ each note ──► clears the bar in CONVENTIONS.md "Decisions worth recording"
                                 ├── code says otherwise      ──► write what the code says, or ask
                                 ├── no decision page on it   ──► new decisions/<slug>.md
                                 ├── one already, compatible  ──► extend it
-                                └── one already, contradicted ─► supersede it: status: deprecated on the old
+                                └── one already, contradicted ─► supersede it: status: deprecated and superseded_by: on the old
                              ──► delete the note
 ```
 
@@ -181,7 +181,9 @@ wikipoke check must pass without errors before you are done
 7. **Drain the inbox** now, if it holds notes (see above): the avenues exist, so the decision
    pages have something to link to.
 8. **Write `index.md`** grouped by type, one line per page (its `responsibility`). It
-   opens with a frontmatter holding `okf_version: "0.2"` and nothing else.
+   opens with a frontmatter holding `okf_version: "0.3"`, and may add the wiki's `title`
+   and a one-sentence `description` of what it covers; nothing else. A wiki whose index
+   still says `"0.2"` gets `"0.3"` on the next pass that writes `index.md`.
 9. **Write the first `log.md` entry, then the checkpoint**. The entry is
    `* **wikipoke-ingest (seed)**: …` under today's `## YYYY-MM-DD` (the log's shape is
    below, under "Every mode ends here"). The checkpoint goes with this exact command —
@@ -249,8 +251,9 @@ index.md · log.md entry · advance .wikipoke-state.json to HEAD (after the chec
    decision page with `planned: true` is usually the code catching up: if the diff
    carries the decision out, drop the key, add the new files to `sources:` and say
    from which SHA; if it only goes part of the way, keep it and say what is left.
-   When the page that lands reverses another, mark that one `status: deprecated` now
-   and turn its opening line from "will reverse" into "reversed", with the SHA.
+   When the page that lands reverses another, mark that one `status: deprecated` now,
+   with `superseded_by:` pointing at the page that lands, and turn its opening line
+   from "will reverse" into "reversed", with the SHA.
    The code that carries one out can land in a file the page does not cite, so read
    every `planned: true` page, stale or not, against the commits since the
    checkpoint (`grep -rl '^planned: true' {{WIKI}}/decisions`): a handful of pages,

@@ -4,13 +4,16 @@
 - Write project documentation in English.
 - The skills govern the wiki; the CLI measures it and shows it, and never writes in it. New
   behaviour goes into a skill or into `templates/CONVENTIONS.md` first. Add CLI code only for a
-  check that is deterministic and read-only, or to `wikipoke atlas`, which reads the wiki and
-  writes only outside it; never make full coverage a precondition for anything.
+  check or a lookup that is deterministic and read-only (`check`, `key`, `pages`), or to
+  `wikipoke atlas`, which reads the wiki and writes only outside it; never make full coverage a
+  precondition for anything.
 - Templates are plain files under `templates/`, copied as they are. Do not move them into strings.
-- Every wiki wikipoke produces is an [Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format)
-  v0.2 bundle, and every change keeps it one (SPEC §11). Each `.md` other than `index.md` and
+- Every wiki wikipoke produces is an [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format)
+  v0.3 bundle, and every change keeps it one (SPEC §11). Each `.md` other than `index.md` and
   `log.md` has frontmatter a strict YAML parser reads, with a non-empty `type`. `index.md` has no
-  frontmatter but `okf_version`. `log.md` is newest first, one `## YYYY-MM-DD` heading per day.
+  frontmatter but `okf_version: "0.3"` and, optionally, `title` and `description`. `log.md` is
+  newest first, one `## YYYY-MM-DD` heading per day. wikipoke's own keys stay unprefixed (no
+  `x-`), and its `sources:` keeps meaning code paths, not OKF's `{ resource }` maps: a decision.
   A change to the page template, `CONVENTIONS.md`, the index or the log checks these first, and
   lint warns about what it can.
 - The CLI is TypeScript in `src/`: run straight from source in development (Node strips the types)
@@ -28,5 +31,6 @@
 This repository keeps a code wiki in `wiki/`, maintained with the skills in `.agents/skills/`:
 `wikipoke-ingest` updates it, `wikipoke-query` answers from it, `wikipoke-lint` reviews it. At
 the start of a session, run `sh wiki/.wikipoke-hook.sh` and act on what it prints; it is silent
-when the wiki is current.
+when the wiki is current. Before changing a file, `wikipoke pages <file>` names the pages that
+document it and the decisions that constrain it.
 <!-- wikipoke:end -->

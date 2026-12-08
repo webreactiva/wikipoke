@@ -90,10 +90,19 @@ wiki/
 
 `CONVENTIONS.md`, `index.md` and `log.md` are not pages; every other `.md` file under `wiki/`,
 outside dot-folders such as `.inbox/`, is a page and carries the template below. The wiki is also an
-[Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format) v0.2 bundle,
+[Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) v0.3 bundle,
 which other tools can read without knowing wikipoke. That is why this file opens with a two-line
-frontmatter (`type: schema`), why `index.md` may open with `okf_version: "0.2"` and nothing else,
-and why `log.md` has the shape below. The checks never read `index.md` or this file as pages.
+frontmatter (`type: schema`), why `index.md` opens with a frontmatter holding `okf_version: "0.3"`
+and, optionally, the bundle's `title` and a one-sentence `description`, and nothing else, and why
+`log.md` has the shape below. The checks never read `index.md` or this file as pages.
+
+**What an OKF reader makes of a page.** `type`, `title`, `status`, `superseded_by`, `generated` and
+`verified` are OKF's own keys and mean what OKF says. Every other key in the template is wikipoke's
+own; OKF readers must keep and must not reject keys they do not know. One name is shared with a
+different meaning: to OKF, `sources:` is a list of `{ resource: … }` maps saying where a concept came
+from, and here it is the list of code paths and globs a page documents, the index drift reads. An
+OKF reader warns about those entries and ignores them; wikipoke keeps the name, because every wiki
+already written depends on it.
 
 ## Page types
 
@@ -196,6 +205,9 @@ tabs. wikipoke reads a quoted value the same, and `wikipoke check lint` warns ab
   (`claude-code/claude-opus-5-5`, `opencode/glm-5.3-flash`; the harness alone when you do not
   know your model), or `human:<id>` for a person. The time is ISO 8601 with its offset:
   `date -u +%Y-%m-%dT%H:%M:%SZ`. Each pass replaces the map it writes; git keeps the earlier ones.
+  A verification counts only while it is not older than `generated:` (OKF v0.3): a pass that
+  rewrites claims after someone confirmed them leaves `verified:` as history, and the page reads
+  as unconfirmed until someone confirms it again. That is the point, not a finding to fix.
 
   | What the pass did | What changes |
   | --- | --- |
@@ -264,13 +276,15 @@ whether it is easy to reverse or not. -->
   files that exist and will change, never one still to be written, which the body names instead.
   The commit that carries it out makes the page stale, and the ingest that reads that diff drops
   the key.
-- `status: deprecated` once another decision reverses it and the code follows the new one. The
-  page keeps its body, which is the history, and opens with a link to the decision that replaced
-  it; that one links back. While the reversal is still `planned: true`, the old page stays in
+- `status: deprecated` once another decision reverses it and the code follows the new one, with
+  `superseded_by:` naming the page that replaced it, as a path from this page (`./queue-backend.md`).
+  The page keeps its body, which is the history, and opens with a link to the decision that
+  replaced it; that one links back. While the reversal is still `planned: true`, the old page stays in
   force and its opening line says a planned decision will reverse it; the ingest that drops
   `planned:` from the new page marks the old one. `status`
-  is Open Knowledge Format's own key (`draft`, `stable`, `deprecated`; absent means `stable`), so
-  no other value goes in it.
+  and `superseded_by` are Open Knowledge Format's own keys (`status` is `draft`, `stable` or
+  `deprecated`; absent means `stable`), so no other value goes in `status`, and `superseded_by`
+  goes only with `deprecated`. `wikipoke check lint` checks both.
 
 A decision with no code behind it, a policy or a process, cites the file that states or enforces
 it (`AGENTS.md`, a CI workflow). A decision page always has `sources:`.

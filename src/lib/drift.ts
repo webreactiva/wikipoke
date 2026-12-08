@@ -164,39 +164,16 @@ export function run({ root, wikiDir }: CheckContext, { against }: DriftOptions =
   const skipped: SkippedPage[] = [];
   const fresh: string[] = [];
 
+  const judging: Judging = { root, against, changesFor, working, treeAt };
   for (const page of pages) {
-    const meta = page.meta ?? {};
-    const sources = asList(meta.sources);
-    const synced = meta.synced;
-    if (!sources.length || typeof synced !== "string" || !synced) {
-      skipped.push({ id: page.id, reason: "no contract (missing sources or synced)" });
+    const verdict = judge(page, judging);
+    if (verdict.status === "skipped") {
+      skipped.push({ id: page.id, reason: verdict.reason });
       continue;
     }
-    // A squash or rebase merge rewrites the commits a wiki pass stamped, so `synced` can name a
-    // commit nobody has any more. The page is not broken and drift is not blind: its content key
-    // answers the same question without git history. Citations cannot be carried without a diff,
-    // so they are left to lint, which re-reads every one of them against the file as it is.
-    if (!commitExists(root, synced)) {
-      const stored = meta.sources_key;
-      // Only a key of the right shape answers. A typo would never match anything, so trusting it
-      // would pin the page to "stale" for good, however often someone re-read it — the one failure
-      // this whole mechanism exists to avoid. Lint names the typo; here it is simply no answer.
-      if (typeof stored !== "string" || !KEY_SHAPE.test(stored)) {
-        skipped.push({ id: page.id, reason: `unknown sha: ${synced}${stored ? `, and \`sources_key: ${stored}\` is not a content key` : ""}` });
-        continue;
-      }
-      const now = against ? sourcesKeyAt(root, meta, treeAt(against)) : sourcesKey(root, meta, working());
-      // git could not hash the page's files (an unreadable one, a submodule): that is not evidence
-      // the code moved, so it must not be reported as if it were.
-      if (now === null) skipped.push({ id: page.id, reason: `unknown sha: ${synced}, and its sources could not be hashed` });
-      else if (now !== stored) stale.push({ id: page.id, synced, by: "sources_key", files: [], citations: [] });
-      else fresh.push(page.id);
-      continue;
-    }
-    const patterns = sourcePatterns(meta, root, against ? treeAt(against) : undefined);
-    const files = changesFor(synced).filter((f) => matchesAny(f, patterns));
-    const citations = movedCitations(root, wikiDir, page, changesFor, hunksFor, against);
-    if (files.length) stale.push({ id: page.id, synced, by: "synced", files, citations });
+    // Judged by content there is no diff, so no citation can be carried: lint re-reads them instead.
+    const citations = verdict.by === "synced" ? movedCitations(root, wikiDir, page, changesFor, hunksFor, against) : [];
+    if (verdict.status === "stale") stale.push({ id: page.id, synced: verdict.synced, by: verdict.by, files: verdict.files, citations });
     else {
       fresh.push(page.id);
       if (citations.length) moved.push({ id: page.id, citations });
@@ -204,6 +181,69 @@ export function run({ root, wikiDir }: CheckContext, { against }: DriftOptions =
   }
 
   return { ...(against ? { against } : {}), repo, pending, stale, moved, skipped, fresh, pages: pages.length };
+}
+
+/** What judging a page needs, each piece read once per run however many pages ask for it. */
+export interface Judging {
+  root: string;
+  against?: string | undefined;
+  changesFor: (sha: string) => string[];
+  working: () => string[];
+  treeAt: (ref: string) => Map<string, string>;
+}
+
+/** One page's answer on the page axis, before its citations are looked at. */
+export type Verdict =
+  | { status: "skipped"; reason: string }
+  | { status: "stale"; by: JudgedBy; synced: string; files: string[] }
+  | { status: "fresh"; by: JudgedBy };
+
+/** The `Judging` for the working tree, each git call made once and only when a page needs it. */
+export function judging(root: string): Judging {
+  const cache = new Map<string, string[]>();
+  let files: string[] | undefined;
+  return {
+    root,
+    changesFor: (sha) => {
+      let changes = cache.get(sha);
+      if (!changes) cache.set(sha, (changes = changedSince(root, sha)));
+      return changes;
+    },
+    working: () => (files ??= workingFiles(root)),
+    treeAt: (ref) => treeBlobs(root, ref),
+  };
+}
+
+/**
+ * Has the code under one page moved past it? By its `synced:` commit when that commit is here, by
+ * its content key when a squash or rebase merge took the commit away. Shared by `check drift` and
+ * `wikipoke pages`, so both give the same answer about the same page.
+ */
+export function judge(page: LoadedPage, { root, against, changesFor, working, treeAt }: Judging): Verdict {
+  const meta = page.meta ?? {};
+  const sources = asList(meta.sources);
+  const synced = meta.synced;
+  if (!sources.length || typeof synced !== "string" || !synced) return { status: "skipped", reason: "no contract (missing sources or synced)" };
+  // A squash or rebase merge rewrites the commits a wiki pass stamped, so `synced` can name a
+  // commit nobody has any more. The page is not broken and drift is not blind: its content key
+  // answers the same question without git history. Citations cannot be carried without a diff,
+  // so they are left to lint, which re-reads every one of them against the file as it is.
+  if (!commitExists(root, synced)) {
+    const stored = meta.sources_key;
+    // Only a key of the right shape answers. A typo would never match anything, so trusting it
+    // would pin the page to "stale" for good, however often someone re-read it — the one failure
+    // this whole mechanism exists to avoid. Lint names the typo; here it is simply no answer.
+    if (typeof stored !== "string" || !KEY_SHAPE.test(stored))
+      return { status: "skipped", reason: `unknown sha: ${synced}${stored ? `, and \`sources_key: ${stored}\` is not a content key` : ""}` };
+    const now = against ? sourcesKeyAt(root, meta, treeAt(against)) : sourcesKey(root, meta, working());
+    // git could not hash the page's files (an unreadable one, a submodule): that is not evidence
+    // the code moved, so it must not be reported as if it were.
+    if (now === null) return { status: "skipped", reason: `unknown sha: ${synced}, and its sources could not be hashed` };
+    return now === stored ? { status: "fresh", by: "sources_key" } : { status: "stale", by: "sources_key", synced, files: [] };
+  }
+  const patterns = sourcePatterns(meta, root, against ? treeAt(against) : undefined);
+  const files = changesFor(synced).filter((f) => matchesAny(f, patterns));
+  return files.length ? { status: "stale", by: "synced", synced, files } : { status: "fresh", by: "synced" };
 }
 
 function wikiHere(wikiDir: string): WikiRead {

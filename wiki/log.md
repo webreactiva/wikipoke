@@ -2,6 +2,30 @@
 
 ## 2026-12-08
 
+* **wikipoke-ingest**: reconciled 4 commits since `66343b2`; two touched code: the 0.4.3 version
+  bump and `b8a1e63` (`wikipoke pages`, the `context` hook, OKF 0.3).
+  - new: components/pages.md: the lookup from a file to its pages, drift's `judge()` it shares, and
+    the context hook's once-per-session answer (claims `src/lib/pages.ts`, `src/lib/context.ts`)
+  - new: decisions/okf-keys-unprefixed.md: OKF 0.3 without renaming wikipoke's keys; `sources:`
+    keeps its meaning (decided by Daniel; prefixes and the OKF-native shape set aside)
+  - components/hooks.md: the seventh hook, `context`, and its OpenCode plugin (claims
+    `templates/opencode-context.js`); the agents block and Cursor rule name `wikipoke pages`
+  - components/install.md, concepts/file-ownership.md, flows/install.md: two Claude entries told
+    apart by ` context`, `RUNS_SCRIPT` beside `NOTIFIES`, the plugin only where OpenCode is used
+  - components/cli.md: eight commands, the `pages` branch and its `--hook` face
+  - components/checks.md: `judge()` extracted; lint's index, `status`/`superseded_by` and v0.3
+    actor and date checks
+  - decisions/notify-never-write.md: the context hook speaks while the agent works and still never
+    writes; decisions/cli-read-only.md: the line's second move, to lookups
+  - architecture.md, components/skills.md, concepts/schema-lives-in-the-wiki.md,
+    concepts/skills-as-product.md, concepts/two-axes-of-staleness.md,
+    decisions/capture-decisions.md, decisions/interactive-init.md, flows/check.md,
+    flows/ingest-pass.md: rewritten where `b8a1e63` changed them
+  - concepts/coverage-as-debt.md, concepts/over-broad-sources.md, decisions/checkpoint-fallback.md,
+    decisions/content-key.md, decisions/plain-markdown-links.md, decisions/typescript-two-ways.md:
+    re-read, still true; moved citations re-pointed
+  - coverage: every tracked code file claimed
+
 * **wikipoke-ingest**: reconciled 6 commits since `9c1aa05`; two touched code: the 0.4.2 version
   bump and `66343b2`, the notifier running wikipoke from source in its own repository (#55).
   - components/hooks.md: the from-source branch, and the moved citation of the missing-CLI line

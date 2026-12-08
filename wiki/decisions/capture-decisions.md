@@ -10,9 +10,9 @@ sources:
   - templates/skills/wikipoke-decision/SKILL.md
   - src/lib/install.ts
   - src/lib/drift.ts
-synced: 9c1aa05
-sources_key: ee5023b774f0
-generated: { by: claude-code/claude-haiku-5-5, at: 2026-10-15T11:39:03Z }
+synced: b8a1e63
+sources_key: 323b84027e7f
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 reversible: true
 related:
@@ -34,12 +34,12 @@ issue #19 (`3e94960`) added a third that skips the inbox, treated below.
 ## One bar, strict, in the project's CONVENTIONS.md
 
 Which decisions count is written once, in the section "Decisions worth recording"
-(`templates/CONVENTIONS.md:230`), and the hook, `wikipoke-implement` and the ingest's drain all
+(`templates/CONVENTIONS.md:242`), and the hook, `wikipoke-implement` and the ingest's drain all
 point at it instead of carrying their own wording. The default is the strict one: a runtime
 dependency, an architectural pattern, or a choice hard to reverse
-(`templates/CONVENTIONS.md:242`), never routine fixes, linter preferences or what the code already
+(`templates/CONVENTIONS.md:254`), never routine fixes, linter preferences or what the code already
 says. A project widens or narrows it by editing its copy, as it already does with the page types;
-a wider variant waits in an HTML comment marked "Not in force" (`templates/CONVENTIONS.md:252`).
+a wider variant waits in an HTML comment marked "Not in force" (`templates/CONVENTIONS.md:264`).
 
 **Discarded: record every decision.** It was the first of two ways the course this came from asks
 for ADRs, and the one that fills a folder with notes on every small choice. More documentation
@@ -62,7 +62,7 @@ then the key is what lets drift still judge the page (`942d6a6`). The bar sectio
 mention the key; the template and the skills do.
 
 A schema older than the section has no bar to read. `hooks add decisions` says so and names the
-template (`src/lib/install.ts:321`), and the hook and both skills tell the agent to record nothing
+template (`src/lib/install.ts:367`), and the hook and both skills tell the agent to record nothing
 until it is added rather than invent one.
 
 ## The way in that skips the inbox
@@ -88,9 +88,9 @@ of the task rather than writing them as they choose, and one missed the choice t
 (running a daily backup inside the panel process instead of a system scheduler), which the ingest
 recovered only by reading the code. So both ways in now end with a sweep of the agent's own diff
 for a choice the bar covers that has no note yet. The folder
-holds a `.gitignore` of `*` that ignores itself too (`src/lib/install.ts:80`), so a project never
+holds a `.gitignore` of `*` that ignores itself too (`src/lib/install.ts:101`), so a project never
 touches its own ignore list, and in a fresh clone the agent that writes the first note recreates
-it; a bare `*` written that way counts as wikipoke's (`src/lib/install.ts:84`). Being a dot folder,
+it; a bare `*` written that way counts as wikipoke's (`src/lib/install.ts:105`). Being a dot folder,
 it is never walked as pages, and the wiki stays an OKF bundle. `check drift` lists the notes as
 `pending` (`src/lib/drift.ts:140`): debt like a stale page, never a reason for a plain run to fail,
 and invisible to CI since the folder is never committed. `--against <ref>` lists none, because no
@@ -106,8 +106,9 @@ goes away.
 
 `decisions` is a hook in the same table as the others, but it runs no
 [notifier](./notify-never-write.md): it asks agents to write notes and says nothing itself.
-`NOTIFIES` (`src/lib/install.ts:93`) keeps it from installing `.wikipoke-hook.sh`
-(`src/lib/install.ts:387`) and from counting as the hook that keeps the notifier alive
-(`src/lib/install.ts:409`). Alone, it tells nobody the wiki is behind, so it is meant to be paired
-with one that does. Removing it keeps the inbox's ignore file while anything else is still in the
-folder, so waiting notes never reach git (`src/lib/install.ts:343`).
+`RUNS_SCRIPT` (`src/lib/install.ts:119`) keeps it from installing `.wikipoke-hook.sh`
+(`src/lib/install.ts:439`) and from counting as a hook that keeps the script alive
+(`src/lib/install.ts:461`); until `b8a1e63` that was `NOTIFIES`, which since then also leaves out the
+`context` hook, a second hook that tells nobody the wiki is behind ([the hooks](../components/hooks.md)).
+Alone, `decisions` tells nobody the wiki is behind, so it is meant to be paired with one that does. Removing it keeps the inbox's ignore file while anything else is still in the
+folder, so waiting notes never reach git (`src/lib/install.ts:395`).

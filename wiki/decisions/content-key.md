@@ -8,9 +8,9 @@ sources:
   - src/lib/lint.ts
   - src/bin/wikipoke.ts
   - templates/CONVENTIONS.md
-synced: 9c1aa05
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
-sources_key: 2cbe94dd0932
+synced: b8a1e63
+verified: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+sources_key: 037423b5b61a
 reversible: false
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-16T07:28:36Z }
 related:
@@ -25,7 +25,7 @@ Every page keeps two answers to "is this page still true?". `synced:` names the 
 was checked against; `sources_key:` holds what the page's sources hashed to at that moment: the
 first twelve hex characters of a hash over each matched path and its git blob id
 (`src/lib/lib.ts:311`, `KEY_LENGTH` at `src/lib/lib.ts:191`). Drift reads the key only when
-`synced:` is not a commit here (`src/lib/drift.ts:179`), which is what a squash or rebase merge
+`synced:` is not a commit here (`src/lib/drift.ts:231`), which is what a squash or rebase merge
 leaves behind. Decided in #3 and carried out in `942d6a6` (PR #22).
 
 ## Why
@@ -48,18 +48,18 @@ no history: the same files give the same key on any clone and any branch.
 - **One key per source.** It would tell which source moved, but drift already lists the files when
   `synced:` answers, and per page costs one frontmatter line.
 - **The agent computing the key.** An agent must never type a hash. The skills copy it from
-  `wikipoke key <page>` (`src/bin/wikipoke.ts:297`), which prints it and writes nothing, so the
+  `wikipoke key <page>` (`src/bin/wikipoke.ts:307`), which prints it and writes nothing, so the
   CLI stays [read-only](./cli-read-only.md).
 
 ## What it constrains
 
 - `synced:` and `sources_key:` move together, and only after the page is re-read against the code.
-  A lint fix that does not re-read touches neither (`templates/CONVENTIONS.md:178`).
+  A lint fix that does not re-read touches neither (`templates/CONVENTIONS.md:187`).
 - Only a key of the exact shape answers (`KEY_SHAPE`, `src/lib/lib.ts:194`). A typo would never
-  match, pinning the page as stale for good, so drift skips it (`src/lib/drift.ts:184`) and lint
+  match, pinning the page as stale for good, so drift skips it (`src/lib/drift.ts:236`) and lint
   names it.
 - Lint softens "`synced` is not a commit" from an error to a warning marked `squash` only while a
-  well-formed key answers (`src/lib/lint.ts:140`).
+  well-formed key answers (`src/lib/lint.ts:152`).
 - The key is optional. A page without one is checked as before, so wikis written before 0.4 keep
   working, but such a page is unjudgeable after a squash.
 

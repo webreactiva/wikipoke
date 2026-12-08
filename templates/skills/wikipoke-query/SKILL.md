@@ -43,6 +43,9 @@ question ──► search {{WIKI}}/  (the candidates' responsibility lines, or i
    the vocabulary, so both match nearly any term and would crowd out the page that
    answers. When nothing matches, or the question names nothing concrete, read
    `{{WIKI}}/index.md`: it carries the same line for every page in the wiki.
+   When the question names a file, ask from the code's side instead:
+   `wikipoke pages <file>` lists the pages that claim or cite it, decisions first,
+   each with its responsibility and whether the code has moved past it.
 2. **Then read the pages you chose, whole**, in one step together — the one or two
    whose `responsibility:` answers the question, not every page that mentioned the
    word. What a step brings in is re-sent by every step after it, so reading five
@@ -57,7 +60,7 @@ question ──► search {{WIKI}}/  (the candidates' responsibility lines, or i
    the page keeps apart: two cases in neighbouring sentences are still two cases.
    A decision page with `planned: true` is an intent the code does not carry out yet,
    and one with `status: deprecated` was reversed: answer with what it says only when
-   you say which, and follow the link to the decision that replaced it.
+   you say which, and follow its `superseded_by:` to the decision that replaced it.
 4. **Fall back to the code** for what the wiki does not have. Research the source,
    answer from it, and cite what you read as `path:line`. If a page you read is stale
    against the code, say so. Notes in `{{WIKI}}/.inbox/` are leads waiting for an ingest,

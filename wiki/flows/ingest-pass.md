@@ -5,10 +5,10 @@ responsibility: The loop a person and an agent run to seed, reconcile or extend 
 sources:
   - templates/skills/wikipoke-ingest/SKILL.md
   - templates/CONVENTIONS.md
-synced: 9305eff
+synced: b8a1e63
 verified: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
-sources_key: 2162b5cb9104
-generated: { by: claude-code/claude-opus-5-5, at: 2026-10-15T12:34:22Z }
+sources_key: d7bc37ed1522
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 trigger: a person launching /wikipoke-ingest, often after the notifier said the wiki is behind
 related:
   - ../architecture.md
@@ -35,7 +35,7 @@ person: /wikipoke-ingest [<path> | <topic> | all]
                                          → re-point its citations[] and re-stamp, in one edit
    │
    ▼
-write pages under wiki/  ·  index.md  ·  log.md entry (newest first, one ## YYYY-MM-DD per day)
+write pages under wiki/  ·  index.md (okf_version "0.3")  ·  log.md entry (newest first, one ## YYYY-MM-DD per day)
    │
    ▼
 wikipoke check  ── errors? ─► fix, re-run
@@ -54,8 +54,8 @@ Since `e52be54` a pass starts with the decision notes an agent left in `wiki/.in
 implementing, because they are the only place the discarded alternative survives and they live in
 one working copy. Each is judged against the project's "Decisions worth recording" bar a second
 time, one decision at a time when a note bundles several, read against the files it names, and turned into a new decision page, an extension or a
-supersede — the old page gaining `status: deprecated` once the code follows the new one, and
-staying in force with a "will reverse" line while the reversal is still planned; then it is
+supersede — the old page gaining `status: deprecated` and, since `b8a1e63`, a `superseded_by:`
+naming the new one once the code follows it, and staying in force with a "will reverse" line while the reversal is still planned; then it is
 deleted, right after its page, so a pass cut short never integrates one twice.
 A note about uncommitted code waits for a commit, because `synced:` has to name one. A seed drains
 after its avenues, so the decision pages have something to link to. What was dropped is said in the
@@ -114,15 +114,16 @@ way. Both are re-pointed before the re-stamp, though since `4943a76` the order i
 keeps them honest: each citation is dated by the commit that wrote it, so a re-stamp cannot hide a
 skipped one and a re-pointed one is never moved twice. Since `7526c5e` the re-stamp also names its
 kind: `generated:` on a page whose claims the diff forced to be rewritten, `verified:` on one that
-was still true (`templates/skills/wikipoke-ingest/SKILL.md:265`). Since `942d6a6` the re-stamp
+was still true (`templates/skills/wikipoke-ingest/SKILL.md:268`). Since `942d6a6` the re-stamp
 also copies `wikipoke key` into `sources_key:`, so the pair moves together.
 
 Reconcile, since `9c722ab`, also reads every `planned: true` decision page against the commits
 since the checkpoint, stale or not, because the code that carries a plan out can land in a file
 the page does not cite — staleness is the only signal that could ever fire there. Where the diff
 carries the plan out, the ingest drops the key, adds the files that now carry the decision to
-`sources:`, and marks the page it supersedes `status: deprecated`, its opening line turned from
-"will reverse" into "reversed" (`d34957f`).
+`sources:`, and marks the page it supersedes `status: deprecated` with `superseded_by:` pointing
+at the page that lands, its opening line turned from "will reverse" into "reversed" (`d34957f`,
+`b8a1e63`).
 
 Nothing stale and the repository current is a complete outcome: say so and stop. That holds off the
 squash path. When a squash or rebase merge threw the checkpoint away, drift counts from `fallback`,

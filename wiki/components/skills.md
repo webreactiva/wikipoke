@@ -9,9 +9,9 @@ sources:
   - templates/skills/wikipoke-agents/SKILL.md
   - templates/skills/wikipoke-implement/SKILL.md
   - templates/skills/wikipoke-decision/SKILL.md
-synced: 9305eff
-sources_key: fb4dc2483424
-generated: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
+synced: b8a1e63
+sources_key: 1d520a00ccad
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 related:
   - ../concepts/skills-as-product.md
   - ../flows/ingest-pass.md
@@ -50,7 +50,9 @@ checked against the project's "Decisions worth recording" bar a second time — 
 several, one decision at a time — against the code it
 names, and against the decision pages already there, then becomes a new page, extends one or
 supersedes one — the old page gaining `status: deprecated` once the code follows the new decision,
-staying in force with a "will reverse" line while the reversal is still planned — and is deleted
+and since `b8a1e63` a `superseded_by:` naming the page that replaced it, OKF's own pair of keys
+(`templates/skills/wikipoke-ingest/SKILL.md:88`), staying in force with a "will reverse" line while
+the reversal is still planned — and is deleted
 right after, so a pass cut short never integrates a note twice. A
 seed drains after its avenues, so the pages have something to link to. A note about code not yet
 committed waits, because `synced:` has to name a commit that holds it. Dropped notes are named in
@@ -59,7 +61,9 @@ Knowledge Format shape — newest first, one `## YYYY-MM-DD` per day, each pass 
 `* **<skill>**: …` entry — and rewrites a log in the old one-heading-per-pass shape before adding
 to it, never changing what an old entry says; `wikipoke-query` and `wikipoke-lint --deep` log the
 same way. And since `072403d` it reads the "Never a source" list before choosing `sources:`, so a
-lock file or a registry does not make a page stale on every commit.
+lock file or a registry does not make a page stale on every commit. Since `b8a1e63` a seed opens
+`index.md` with `okf_version: "0.3"` and may add the wiki's `title` and `description`, and a pass
+that writes an index still on `"0.2"` moves it to `"0.3"`.
 
 Since `3e94960` the skill also carries the decision-page lifecycle in its reconcile mode: a seeded
 decision page leaves `decided_by:` out (`f4554ee`), because the code and the history say what was
@@ -71,7 +75,7 @@ Since `7526c5e` the pass also says, on each page it touches, what it did: a page
 wrote or rewrote gets `generated:`, one it re-read and found still true gets `verified:` with
 `generated:` left as it is (`templates/skills/wikipoke-ingest/SKILL.md:38`) — the four cases and
 the actor they name are "The one template" in CONVENTIONS.md, and the reconcile re-stamp says which
-of the two it was (`templates/skills/wikipoke-ingest/SKILL.md:265`).
+of the two it was (`templates/skills/wikipoke-ingest/SKILL.md:268`).
 
 Three changes came from running it on a 1,480-file Laravel app through OpenCode. Every pass now
 closes with what it left, in numbers, and the next command to type (`3f36deb`): a seed that stops
@@ -95,13 +99,17 @@ offers to file the answer back. Notes waiting in `wiki/.inbox/` are leads, not a
 cites them, and a `pending` notice does not make any page's citations suspect. A decision page
 carries two reading caveats since `3e94960`: `planned: true` is an intent the code does not carry
 out yet, and `status: deprecated` was reversed — answer from it only when saying which, and follow
-the link to what replaced it. That offer is the point: it grows the wiki *where people actually
+its `superseded_by:` to what replaced it (`templates/skills/wikipoke-query/SKILL.md:63`). Since
+`b8a1e63` a question that names a file can be asked from the code's side first: `wikipoke pages
+<file>` lists the pages that claim or cite it, decisions first
+(`templates/skills/wikipoke-query/SKILL.md:46`; [the lookup](./pages.md)). The offer to file back is
+the point: it grows the wiki *where people actually
 ask*, which is a better prior than where the index looks thin. It writes only on a yes, and never
 moves the checkpoint. When the answer earns its own page, the type it gets — an added type included —
 is chosen by what "Where each type comes from" in `CONVENTIONS.md` says the type holds
-(`templates/skills/wikipoke-query/SKILL.md:71`), a section the skill reads since `ecc7b09` instead of
+(`templates/skills/wikipoke-query/SKILL.md:74`), a section the skill reads since `ecc7b09` instead of
 carrying rules of its own. And a filed page is written with `generated:` since `7526c5e` and with
-`sources_key:` from `wikipoke key` since `942d6a6` (`templates/skills/wikipoke-query/SKILL.md:76`). Its sharpest line is the last one — for inventory questions ("every place we
+`sources_key:` from `wikipoke key` since `942d6a6` (`templates/skills/wikipoke-query/SKILL.md:79`). Its sharpest line is the last one — for inventory questions ("every place we
 do X"), never accept an answer that rests on the wiki's silence.
 
 How it reads is what makes the wiki cheaper than the code, and `34f14a3` changed it after measuring.
@@ -167,7 +175,9 @@ not yet (`planned: true`, its `sources:` the files the change will touch), or th
 otherwise — and that last one is the person's call, never the skill's. It writes
 `decided_by: person` at `confidence: high`, shows the whole draft before writing — the draft carries
 `generated:` since `7526c5e`, because the skill wrote the page, while `decided_by:` keeps saying who
-took the decision (`templates/skills/wikipoke-decision/SKILL.md:110`) — touches neither
+took the decision (`templates/skills/wikipoke-decision/SKILL.md:112`) — and a page it supersedes
+gets `superseded_by:` beside `status: deprecated` since `b8a1e63`
+(`templates/skills/wikipoke-decision/SKILL.md:63`) — touches neither
 the checkpoint nor `.inbox/`, and is why the wiki holds
 [the viewer decision](../decisions/own-viewer.md) straight from Daniel. A choice smaller than the
 bar is still recorded when the person asks: the bar governs what agents note on their own, not what
@@ -181,7 +191,10 @@ untracked files too. Before `66ee604` a decision page had no key, so a squash me
 **`wikipoke-implement`**, since `e52be54`, is the one skill that writes code. It implements what
 the person asked for, unchanged, and notes in `wiki/.inbox/` each decision that clears the
 project's bar, at the moment it is made, without reading the rest of the wiki, and sweeps its
-diff before closing for one it moved past. It never writes a page. It runs only when a person names it: its description says so and its frontmatter carries
+diff before closing for one it moved past. Since `b8a1e63` it also asks `wikipoke pages <file>`
+before changing a file, keeps to the decisions it names or tells the person it is departing from
+one, and notes that reversal like any other decision
+(`templates/skills/wikipoke-implement/SKILL.md:31`). It never writes a page. It runs only when a person names it: its description says so and its frontmatter carries
 `disable-model-invocation`, because a skill that fired on every "implement X" would compete with
 every other way of implementing. The `decisions` hook asks the same of every agent through
 `AGENTS.md`; both point at the same section of `CONVENTIONS.md`

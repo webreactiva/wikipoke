@@ -84,6 +84,7 @@ export function run({ root, wikiDir, wiki }: CheckContext): LintResult {
 
   const indexRaw = readIfExists(join(wikiDir, "index.md"));
   if (!indexRaw) add("error", `${wiki}/index.md is missing`);
+  else for (const problem of indexProblems(indexRaw)) add("warn", `${wiki}/index.md ${problem}`);
 
   const logRaw = readIfExists(join(wikiDir, "log.md"));
   if (!logRaw) add("error", `${wiki}/log.md is missing`);
@@ -126,6 +127,17 @@ export function run({ root, wikiDir, wiki }: CheckContext): LintResult {
 
     if (typeof meta.confidence === "string" && meta.confidence && !CONFIDENCE.includes(meta.confidence))
       add("error", `unknown confidence \`${meta.confidence}\` (valid: ${CONFIDENCE.join(", ")})`, page.id);
+
+    // OKF's lifecycle keys: an OKF reader filters a page out of current knowledge on any `status`
+    // but `stable`, and follows `superseded_by` only from a deprecated page.
+    const status = typeof meta.status === "string" ? meta.status : "";
+    if (status && !OKF_STATUS.includes(status))
+      add("warn", `unknown \`status: ${status}\` (OKF knows ${OKF_STATUS.join(", ")}): readers treat it as not current`, page.id);
+    const successor = typeof meta.superseded_by === "string" ? meta.superseded_by : "";
+    if (successor && status !== "deprecated")
+      add("warn", `\`superseded_by:\` goes with \`status: deprecated\`: on a page in force, readers ignore it`, page.id);
+    if (status === "deprecated" && meta.type === "decision" && !successor)
+      add("warn", "a deprecated decision names no `superseded_by:`: point it at the decision that replaced it", page.id);
 
     // A `sources_key:` that is not the shape `wikipoke key` prints answers nothing, so it must not
     // be what turns the error below into a warning: a typo there would hide a genuinely broken page.
@@ -206,7 +218,11 @@ export function run({ root, wikiDir, wiki }: CheckContext): LintResult {
       );
 
     checkLinks(
-      [...markdownLinks(page.body, page.rel, wikiDir, root), ...relatedLinks(meta, page.rel, wikiDir, root)],
+      [
+        ...markdownLinks(page.body, page.rel, wikiDir, root),
+        ...relatedLinks(meta, page.rel, wikiDir, root),
+        ...relatedLinks({ related: successor ? [successor] : [] }, page.rel, wikiDir, root),
+      ],
       { pageFiles, root, add, page: page.id, self: page.rel, inbound },
     );
 
@@ -359,19 +375,45 @@ function singleQuoted(value: string): string {
 /** The trust keys of the Open Knowledge Format (§5.2), the only frontmatter values meant as a map. */
 const PROVENANCE = new Set(["generated", "verified"]);
 
+/** OKF's `status` values (§5.4); absent means `stable`. */
+export const OKF_STATUS = ["draft", "stable", "deprecated"];
+
+/** The OKF version wikipoke writes, as `index.md` declares it. */
+export const OKF_VERSION = "0.3";
+
 /**
- * What is wrong with a `{ by: <actor>, at: <datetime> }` value, or null. The actor follows OKF §7
- * (`<producer>/<version>`, `human:<id>`, `process:<id>`); the time is ISO 8601 with its offset.
+ * What is wrong with a `{ by: <actor>, at: <datetime> }` value, or null. The actor follows OKF §7:
+ * `<producer>/<version>` for an agent, or `<scheme>:<id>`, where `human:` is a person and any other
+ * scheme (`process:`, `team:`) is not. The time is a date-time with its offset or a bare date, as
+ * OKF v0.3 §5 allows, quoted or not.
  */
 export function provenanceProblem(value: string): string | null {
   const map = value.match(/^\{\s*by:\s*([^,{}\s]+)\s*,\s*at:\s*([^,{}\s]+)\s*\}$/);
   if (!map) return "is not `{ by: <actor>, at: <datetime> }`";
-  const [, by = "", at = ""] = map;
-  if (!/^(?:human:[\w.@-]+|process:[\w.-]+|[\w.-]+\/[\w.:-]+)$/.test(by))
+  const [, by = "", quoted = ""] = map;
+  if (!/^(?:[a-z][\w+.-]*:[\w.@:-]+|[\w.-]+\/[\w.:-]+)$/.test(by))
     return `names \`${by}\`, not an actor: \`<harness>/<model>\`, \`human:<id>\` or \`process:<id>\``;
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})$/.test(at))
-    return `has \`at: ${at}\`, not an ISO 8601 time with its offset, such as \`2026-10-11T14:00:00Z\``;
+  const at = /^(["']).*\1$/.test(quoted) ? quoted.slice(1, -1) : quoted;
+  if (!/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(at))
+    return `has \`at: ${quoted}\`, not an ISO 8601 time with its offset, such as \`2026-10-11T14:00:00Z\``;
   return null;
+}
+
+/**
+ * What OKF readers would trip on in the bundle's root `index.md` (§8.1): a frontmatter declaring the
+ * version, and only the keys a root index carries. Warnings: wikipoke reads the index as it is.
+ */
+export function indexProblems(raw: string): string[] {
+  const data = parseFrontmatter(raw).data;
+  if (!data)
+    return [`has no frontmatter, so OKF readers cannot tell which version the bundle follows: open it with \`---\`, \`okf_version: "${OKF_VERSION}"\`, \`---\``];
+  const problems = yamlProblems(raw);
+  const version = data.okf_version;
+  if (version === undefined) problems.push(`declares no \`okf_version\`: add \`okf_version: "${OKF_VERSION}"\` to its frontmatter`);
+  else if (version !== OKF_VERSION)
+    problems.push(`declares \`okf_version: ${JSON.stringify(version)}\`; wikipoke writes Open Knowledge Format ${OKF_VERSION} bundles: make it \`"${OKF_VERSION}"\``);
+  else if (!/^okf_version:\s*["']/m.test(raw)) problems.push(`has \`okf_version\` unquoted, which YAML reads as a number: write \`okf_version: "${OKF_VERSION}"\``);
+  return problems;
 }
 
 function misread(value: string): string | null {

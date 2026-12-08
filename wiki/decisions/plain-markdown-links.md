@@ -5,15 +5,15 @@ responsibility: Why the wiki uses `[text](./page.md)` and reports `[[term]]` ins
 sources:
   - src/lib/lib.ts
   - src/lib/lint.ts
-synced: 9c1aa05
-sources_key: 2d5afb1c6372
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+synced: b8a1e63
+sources_key: 508fc667f2e7
+verified: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 related:
   - ../components/lib.md
 ---
 
 **Decision.** Links between pages are ordinary Markdown links. `[[wikilinks]]` are detected in
-prose and reported as a warning (`src/lib/lint.ts:213`), never followed.
+prose and reported as a warning (`src/lib/lint.ts:229`), never followed.
 
 **Why.** A Markdown link resolves to a path, so `lint` can check every one of them — on pages, in
 `related:` and in `index.md` — and a page that moves shows up immediately as a list of broken links
