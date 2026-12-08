@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh wiki/.wikipoke-hook.sh",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/wiki/.wikipoke-hook.sh\"",
             "timeout": 15
           }
         ]
