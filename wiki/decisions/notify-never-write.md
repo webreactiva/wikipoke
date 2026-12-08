@@ -5,11 +5,12 @@ responsibility: Why no hook updates the wiki automatically, and why the notifier
 sources:
   - templates/wikipoke-hook.sh
   - templates/post-commit
-synced: 9c1aa05
-sources_key: f06858bd6f8b
+synced: 66343b2
+sources_key: 1c9f3b262f4f
 related:
   - ../components/hooks.md
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+verified: { by: claude-code/claude-opus-5-5, at: 2026-12-08T00:19:47Z }
 ---
 
 **Decision.** Every hook runs the same notifier, which reports and stops. Writing the wiki always
@@ -30,7 +31,7 @@ where people expect neither latency nor cost.
   matters. The notifier used to run `coverage` too; `aafa306` took it out, because a backlog is
   never clean on a wiki seeded honestly and the notifier had become one that speaks every time.
   The converse matters as much: with no CLI to run, silence would read as a current wiki, so since
-  `b43398e` it says in one line that the wiki goes unchecked (`templates/wikipoke-hook.sh:19`).
+  `b43398e` it says in one line that the wiki goes unchecked (`templates/wikipoke-hook.sh:21`).
 - **It exits early on an unseeded wiki.** No `.wikipoke-state.json`, nothing owed: installing
   wikipoke does not start nagging.
 

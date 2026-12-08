@@ -41,5 +41,12 @@ LICENSE
 # tests: they verify the CLI, they do not explain it
 test/**
 
-# images: the logo, in the README and in the atlas header
+# images: the logo, in the README and in the atlas header; the infographics, in the READMEs
 *.webp
+assets/*.svg
+
+# the Spanish README: a translation of README.md, which is ignored above
+README.es.md
+
+# release validation: the runbook and the log of each end-to-end run, a process and not code
+validation/**

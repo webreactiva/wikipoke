@@ -1,5 +1,17 @@
 # Log
 
+## 2026-12-08
+
+* **wikipoke-ingest**: reconciled 6 commits since `9c1aa05`; two touched code: the 0.4.2 version
+  bump and `66343b2`, the notifier running wikipoke from source in its own repository (#55).
+  - components/hooks.md: the from-source branch, and the moved citation of the missing-CLI line
+  - components/atlas.md: `atlas.css` read and claimed, a section on the styles and the graph's type
+    colours (#54)
+  - decisions/notify-never-write.md, decisions/typescript-two-ways.md: re-read, still true
+  - .wikipokeignore: `assets/*.svg` (the README infographics), `README.es.md` (a translation of an
+    ignored file) and `validation/**` (the release runbook and its run logs, a process) ignored (#54).
+    Coverage now reads every tracked code file claimed.
+
 ## 2026-12-07
 
 * **wikipoke-ingest**: reconciled 9 commits since `9305eff`; three touched code: `b43398e` (#46,
