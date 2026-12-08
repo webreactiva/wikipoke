@@ -202,6 +202,21 @@ test("the skills reach Claude Code even in a repository that shows no sign of it
   assert.match(out, /claude .* used here/);
 });
 
+test("the notifier says when it finds no CLI, and runs wikipoke from source in wikipoke's own repository", () => {
+  const root = repo();
+  seed(root);
+  wikipoke(root, "hooks", "add", "git");
+  // No global wikipoke and no node_modules: only the tools the notifier itself needs.
+  const env = { ...process.env, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(":") };
+  const notify = (): string => execFileSync("sh", ["wiki/.wikipoke-hook.sh"], { cwd: root, env, encoding: "utf8" });
+  assert.match(notify(), /the CLI is not installed here, so the wiki goes unchecked/);
+
+  // The same repository, named wikipoke and holding its CLI's source: that CLI answers.
+  put(root, "package.json", '{\n  "name": "wikipoke"\n}\n');
+  put(root, "src/bin/wikipoke.ts", "console.log(`from source: ${process.argv.slice(2).join(' ')}`);\n");
+  assert.equal(notify(), "from source: check drift\n");
+});
+
 test("a repository with no hook installed is told so, and told what to run", () => {
   const root = repo();
   wikipoke(root, "init");
