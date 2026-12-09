@@ -1,5 +1,12 @@
 # Log
 
+## 2026-12-09
+
+* **wikipoke-ingest**: reconciled 5 commits since `b8a1e63`; one touched code: the 0.5.0 version
+  bump, plus the 0.5.0 validation log (`validation/2026-12-08.md`, not code).
+  - decisions/typescript-two-ways.md: re-read, still true; the bump changed only `package.json`'s
+    `version`, and every `package.json:NN` citation still points at the same line
+
 ## 2026-12-08
 
 * **wikipoke-ingest**: reconciled 4 commits since `66343b2`; two touched code: the 0.4.3 version

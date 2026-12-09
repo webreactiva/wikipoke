@@ -8,11 +8,11 @@ sources:
   - package.json
   - scripts/build.ts
   - src/atlas/web/tsconfig.json
-synced: b8a1e63
-sources_key: 404530122a68
+synced: 82a8a21
+sources_key: 0ebb706e8c12
 related:
   - ./interactive-init.md
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+verified: { by: claude-code/2.1, at: 2026-12-09T09:30:13Z }
 ---
 
 Node 22.18 runs a `.ts` file by stripping the types out of it and executing what is left. That is
