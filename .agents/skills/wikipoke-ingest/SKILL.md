@@ -1,6 +1,6 @@
 ---
 name: wikipoke-ingest
-description: "Take code into the wiki. Seeds the wiki when it does not exist yet; reconciles it with what changed since the last checkpoint; or, given a path or a topic (a flow, a decision), ingests a part of the repository no pass has covered. Use when: (1) the user invokes /wikipoke-ingest, (2) the wiki notifier says the wiki is behind or a page is stale, (3) the user says 'update the wiki', 'seed the wiki', 'create the wiki', 'document <subsystem>', typically when closing a feature, or 'document everything', 'keep going until it is done' (that is `all`)."
+description: "Take code into the wiki. Seeds the wiki when it does not exist yet; reconciles it with what changed since the last checkpoint; or, given a path or a topic (a flow, a decision), ingests a part of the repository no pass has covered. Use when: (1) the user invokes /wikipoke-ingest, (2) the wiki notifier says the wiki is behind or a page is stale, (3) the user says 'update the wiki', 'seed the wiki', 'create the wiki', 'document <subsystem>', typically when closing a feature, or 'document everything', 'keep going until it is done' (that is `all`), or 'import our ADRs', 'adopt docs/ into the wiki', 'we already have architecture docs' (a path of existing documents)."
 argument-hint: "[<path> | <topic> | all]"
 ---
 <!-- managed by wikipoke: `wikipoke init` rewrites this file. Project rules go in wiki/CONVENTIONS.md. -->
@@ -16,7 +16,8 @@ wiki/.inbox/ holds notes? ──► DRAIN them into decision pages, then:
 argument given?
    │
    ├── yes ──► INGEST A PART   that path or topic, whether or not it ever changed
-   │           (`all` = every part of the backlog, one after another)
+   │           (`all` = every part of the backlog, one after another;
+   │            a path of documents, such as docs/adr = ADOPT them)
    │
    └── no ──► wiki/.wikipoke-state.json exists?
                  ├── no  ──► SEED       the avenues, once per repository
@@ -139,7 +140,11 @@ wikipoke check must pass without errors before you are done
    explains why the code looks like this and lives in no file.
 2. **Survey without reading the sources.** `git ls-files`, the manifests, the
    READMEs and the project's agent instructions are enough to name the layers and
-   the entry points. Source files come later, one page at a time.
+   the entry points. Source files come later, one page at a time. When the survey
+   finds documentation already written — an ADR folder (`docs/adr/`,
+   `doc/architecture/decisions/`), a `docs/` tree, design notes — seed from the code as
+   usual, then say in the close that `wikipoke-ingest <that path>` adopts them: the
+   decisions in an ADR are what a seed can only infer.
 3. **Tailor `wiki/.wikipokeignore`, in both directions.** It starts generic. Add what
    in this repository is not code worth documenting: tests, fixtures, generated
    files, vendored code, build plumbing. Then run `wikipoke check coverage -v` and
@@ -291,7 +296,9 @@ index.md · log.md entry · advance .wikipoke-state.json to HEAD (after the chec
 Aimed, not reactive. The target is a path (`src/billing`), a topic
 (`the guides unlock flow`, often one a `wikipoke-lint --deep` pass proposed), or `all`
 for everything still outstanding. A topic is a flow or a decision, not a folder:
-start from its entry point or its history, and skip the coverage step.
+start from its entry point or its history, and skip the coverage step. A path of
+documents rather than code (`docs/adr`) is adopted instead: see "Existing documents"
+below.
 
 ```
 wikipoke check coverage -v   the backlog, grouped by folder
@@ -349,6 +356,43 @@ every cluster has its entry ──► the flows and decisions ──► done
 - When it ends, say how many pages it wrote, by type and by part.
 
 ---
+
+### Existing documents: adopt them
+
+When the target is a path of documents rather than code (ADRs, a `docs/` tree, design
+notes), the pass takes what they know into the wiki instead of rediscovering it. It
+writes nothing until the person has seen the map:
+
+```
+inventory (read-only) ──► classify each document ──► check every claim against the code
+      ▼
+the migration map ──► a yes ──► write the pages, each citing its document ──► wikipoke check
+```
+
+1. **Inventory without touching.** List the documents, and for each, what links to it
+   or names it (`git grep -l <file name>`): a document others point at is one people
+   still use.
+2. **Classify each one:**
+   - **a decision** (most ADRs): a `decision` page. `decided_by: person`, since an ADR
+     is the people's own record; a superseded ADR becomes `status: deprecated` with
+     `superseded_by:` naming the page of the ADR that replaced it.
+   - **a description of a component or a flow**: material for its page, existing or new.
+   - **for users, or how-tos**: stays where it is. The wiki documents the code.
+   - **out of date**: reported, not imported.
+3. **Check every claim against the code** before it reaches a page, as with any page:
+   `path:line` for what the code bears out, `confidence:` by the usual contract. A
+   claim the code no longer bears out goes in the map as such, not into a page. A
+   decision whose code was later undone is a contradiction to show the person.
+4. **Propose the migration map**: each document, what it becomes or feeds, and what is
+   left out and why. Write nothing before a yes.
+5. **Write the pages.** Each cites the document it came from with a link to the
+   repository file (`[ADR 0007](../../docs/adr/0007-queue-backend.md)`): the document
+   is evidence, so it goes in the body, never in `sources:`, which stays the code the
+   page documents. Link them in and log the pass as `* **wikipoke-ingest <path>**: …`.
+6. **Never move, edit or delete the documents.** They are the project's. Close by
+   saying which ones the wiki now holds, and that retiring them, or replacing them
+   with a link to the wiki, is the person's call. `.wikipokeignore` usually keeps
+   `docs/` out of coverage; adopting does not change that.
 
 ## Every mode ends here
 

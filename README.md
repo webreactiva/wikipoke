@@ -156,7 +156,7 @@ What a repository gets once wikipoke is installed:
 
 ## Use cases
 
-Six ways to run it, start to finish. Commands starting with `/` go to your agent; the rest run in
+Seven ways to run it, start to finish. Commands starting with `/` go to your agent; the rest run in
 a terminal.
 
 ### 1. The whole system, from scratch
@@ -288,6 +288,24 @@ What it changes in your project:
   ingest that drops `planned:` marks it. `status` and `superseded_by` are the
   [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format)'s own keys,
   so the wiki stays a valid bundle; `wikipoke check lint` checks them, and ignores the other two.
+
+### 7. The documentation you already have
+
+ADRs, a `docs/` tree, design notes: what they record, the decisions above all, is what a seed from
+the code can only infer.
+
+```text
+/wikipoke-ingest docs/adr
+```
+
+- The agent inventories the documents without touching them, classifies each one (a decision, a
+  description of a component or flow, documentation for users, out of date), and checks every
+  claim against the code.
+- It shows a migration map, what each document becomes and what it leaves out and why, and writes
+  only after a yes. ADRs become decision pages with `decided_by: person`; a superseded one becomes
+  `status: deprecated` with `superseded_by:`. Each page links to the document it came from.
+- It never moves, edits or deletes the documents. Retiring them, or replacing them with a link to
+  the wiki, is your call.
 
 ## Install
 

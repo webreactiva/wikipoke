@@ -162,7 +162,7 @@ Lo que tiene un repositorio una vez instalado wikipoke:
 
 ## Casos de uso
 
-Seis formas de usarlo, de principio a fin. Los comandos que empiezan por `/` van a tu agente; el
+Siete formas de usarlo, de principio a fin. Los comandos que empiezan por `/` van a tu agente; el
 resto se ejecuta en una terminal.
 
 ### 1. El sistema completo, desde cero
@@ -305,6 +305,24 @@ Qué cambia en tu proyecto:
   sustituyó. `status` y `superseded_by` son claves propias del
   [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format), así que la
   wiki sigue siendo un bundle válido; `wikipoke check lint` las comprueba e ignora las otras dos.
+
+### 7. La documentación que ya tienes
+
+ADRs, un árbol `docs/`, notas de diseño: lo que recogen, sobre todo las decisiones, es lo que una
+siembra desde el código solo puede inferir.
+
+```text
+/wikipoke-ingest docs/adr
+```
+
+- El agente hace inventario de los documentos sin tocarlos, clasifica cada uno (una decisión, la
+  descripción de un componente o un flujo, documentación para usuarios, desactualizado) y
+  comprueba cada afirmación contra el código.
+- Muestra un mapa de migración, qué pasa a ser cada documento y qué deja fuera y por qué, y solo
+  escribe tras un sí. Los ADRs pasan a páginas de decisión con `decided_by: person`; uno sustituido
+  pasa a `status: deprecated` con `superseded_by:`. Cada página enlaza al documento del que salió.
+- Nunca mueve, edita ni borra los documentos. Retirarlos, o cambiarlos por un enlace a la wiki, lo
+  decides tú.
 
 ## Instalación
 
