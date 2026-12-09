@@ -120,7 +120,7 @@ Then go on to the mode the argument decides.
 CODE @ HEAD
    │  survey: the tree, manifests, READMEs, `git log --oneline`   (no source files yet)
    ▼
-tailor .wikipokeignore ──► write architecture.md now, from the survey
+tailor wiki/.wikipokeignore ──► write architecture.md now, from the survey
    ▼
 one avenue at a time:  read what its page needs ──► write the page ──► next
    ▼
@@ -337,7 +337,7 @@ every cluster has its entry ──► the flows and decisions ──► done
   reviews the run part by part, and how a run cut short by the context or the session
   resumes: `wikipoke-ingest all` again takes the clusters with no entry.
 - **Code that earns no page** (tests, migrations, translations) gets a
-  `.wikipokeignore` line with the reason in the log. When it is worth explaining, add
+  `wiki/.wikipokeignore` line with the reason in the log. When it is worth explaining, add
   a page that cites a few representative files and name that page in the reason: the
   schema, not ninety migrations.
 - **Then the pages no folder asks for.** Coverage counts files, so the loop only

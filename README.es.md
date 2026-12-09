@@ -440,7 +440,7 @@ wikipoke hooks remove claude          # take one out
 | `claude` | una entrada `SessionStart` en `.claude/settings.json`, más las skills de Claude Code | cuando empieza una sesión de Claude Code |
 | `opencode` | `.opencode/plugin/wikipoke.js` | cuando empieza una sesión de OpenCode, una vez por sesión |
 | `cursor` | `.cursor/rules/wikipoke.mdc` | una regla que Cursor lee en cada sesión |
-| `agents` | un bloque delimitado en `AGENTS.md`, que se crea si no existe | Codex y cualquier agente que lea `AGENTS.md` |
+| `agents` | un bloque delimitado en `AGENTS.md`, que se crea si no existe, y un import `@AGENTS.md` en `CLAUDE.md` | Codex, Claude Code y cualquier agente que lea `AGENTS.md` |
 | `decisions` | su propio bloque en `AGENTS.md`, y `wiki/.inbox/.gitignore` | nunca: pide a los agentes que apunten decisiones mientras trabajan ([caso de uso 5](#5-las-decisiones-detrás-del-código)) |
 | `context` | una entrada `PreToolUse` en `.claude/settings.json`; `.opencode/plugin/wikipoke-context.js` donde el proyecto usa OpenCode | cuando el agente abre o edita un fichero que documenta una página ([abajo](#el-hook-context)) |
 
@@ -492,10 +492,14 @@ Los ficheros del proyecto (`CONVENTIONS.md`, `.wikipokeignore`) se escriben una 
 sobrescriben; cuando `CONVENTIONS.md` difiere de la plantilla que trae un wikipoke más nuevo, `init`
 y `update` lo dicen, nombran la plantilla y cómo compararla, y dejan a la persona decidir qué se
 lleva: el aviso le dice al agente que los ejecuta que informe de la diferencia, no que sustituya el
-fichero. Los ficheros de wikipoke
-llevan una línea `managed by wikipoke`. Si en su lugar hay un fichero sin esa línea, se deja como
+fichero. Los ficheros de wikipoke llevan una línea `managed by wikipoke`. Si en su lugar hay un fichero sin esa línea, se deja como
 está, y el comando dice qué añadir a mano. En los ficheros compartidos (`.claude/settings.json`,
-`AGENTS.md`) wikipoke solo añade y quita su propia entrada.
+`AGENTS.md`) wikipoke solo añade y quita su propia entrada. `CLAUDE.md` recibe una línea,
+`@AGENTS.md`, porque Claude Code lee `CLAUDE.md` y no `AGENTS.md`: los hooks `agents` y `decisions`
+la añaden, o crean un `CLAUDE.md` que solo la contiene, salvo que el fichero ya importe `AGENTS.md`
+o sea un enlace a él (si solo hay `.claude/CLAUDE.md`, recibe `@../AGENTS.md`). Quitar un hook
+deja la línea mientras exista `AGENTS.md`, porque es también como Claude Code lee las reglas propias
+del proyecto, y la quita cuando `AGENTS.md` ya no está.
 
 **Después de actualizar wikipoke**, ejecuta `wikipoke update`, en el mismo paso que la
 actualización:
@@ -506,8 +510,8 @@ npm install -D wikipoke@latest && npx wikipoke update
 
 Refresca las skills y actualiza los hooks que instaló una versión anterior, e imprime cada fichero
 que ha cambiado. No instala ningún hook que no estuviera, y conserva `CONVENTIONS.md` y
-`.wikipokeignore`, que son del proyecto: te avisa cuando el `CONVENTIONS.md` que trae ha cambiado,
-para que te lleves lo que quieras. `wikipoke init` también refresca las skills, pero solo lista los
+`.wikipokeignore`, que son del proyecto: te avisa cuando el `CONVENTIONS.md` que trae ha cambiado y
+cómo comparar los dos, y qué llevarte lo decides tú. `wikipoke init` también refresca las skills, pero solo lista los
 hooks desactualizados.
 
 ## Las skills

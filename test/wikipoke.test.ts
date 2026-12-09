@@ -302,6 +302,55 @@ test("hooks remove takes out one hook at a time, and the notifier goes with the 
   assert.ok(existsSync(join(bare, "AGENTS.md")));
   wikipoke(bare, "hooks", "remove", "agents");
   assert.ok(!existsSync(join(bare, "AGENTS.md")));
+  assert.ok(!existsSync(join(bare, "CLAUDE.md")), "the CLAUDE.md that only imported it goes too");
+});
+
+test("the agents hook makes CLAUDE.md import AGENTS.md, so Claude Code reads the block too", () => {
+  // No CLAUDE.md: one is created holding only the import.
+  const fresh = repo();
+  seed(fresh);
+  assert.match(wikipoke(fresh, "hooks", "add", "agents").out, /created\s+CLAUDE\.md/);
+  assert.equal(read(fresh, "CLAUDE.md"), "@AGENTS.md\n");
+
+  // A CLAUDE.md of the project's own: the line is added, and nothing else is touched.
+  const own = repo({ "CLAUDE.md": "# Rules\n\nUse pnpm.\n" });
+  seed(own);
+  wikipoke(own, "hooks", "add", "agents");
+  assert.equal(read(own, "CLAUDE.md"), "# Rules\n\nUse pnpm.\n\n@AGENTS.md\n");
+  assert.doesNotMatch(wikipoke(own, "hooks", "add", "agents").out, /created|updated/, "idempotent");
+
+  // Already imported, in either spelling, or a link to AGENTS.md itself: left as it is.
+  const imported = repo({ "CLAUDE.md": "@./AGENTS.md\n", "AGENTS.md": "# Rules\n" });
+  seed(imported);
+  wikipoke(imported, "hooks", "add", "agents");
+  assert.equal(read(imported, "CLAUDE.md"), "@./AGENTS.md\n");
+  const linked = repo({ "AGENTS.md": "# Rules\n" });
+  symlinkSync("AGENTS.md", join(linked, "CLAUDE.md"));
+  seed(linked);
+  wikipoke(linked, "hooks", "add", "agents");
+  assert.match(read(linked, "CLAUDE.md"), /<!-- wikipoke:start/, "the link is the same file");
+  assert.doesNotMatch(read(linked, "AGENTS.md"), /@AGENTS\.md/);
+
+  // Only .claude/CLAUDE.md: the import goes there, a level up.
+  const nested = repo({ ".claude/CLAUDE.md": "# Rules\n" });
+  seed(nested);
+  wikipoke(nested, "hooks", "add", "agents");
+  assert.equal(read(nested, ".claude/CLAUDE.md"), "# Rules\n\n@../AGENTS.md\n");
+  assert.ok(!existsSync(join(nested, "CLAUDE.md")));
+
+  // An install from before this: the hook reads as outdated, and update adds the import.
+  rmSync(join(own, "CLAUDE.md"));
+  assert.match(wikipoke(own, "hooks").out, /agents .* outdated/);
+  wikipoke(own, "update");
+  assert.equal(read(own, "CLAUDE.md"), "@AGENTS.md\n");
+
+  // Removing the block keeps the import while AGENTS.md holds the project's own rules.
+  const kept = repo({ "AGENTS.md": "# Rules\n" });
+  seed(kept);
+  wikipoke(kept, "hooks", "add", "agents");
+  wikipoke(kept, "hooks", "remove", "agents");
+  assert.equal(read(kept, "AGENTS.md"), "# Rules\n");
+  assert.equal(read(kept, "CLAUDE.md"), "@AGENTS.md\n");
 });
 
 test("the decisions hook asks agents for notes in its own block, and the inbox ignores itself", () => {

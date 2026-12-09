@@ -395,7 +395,7 @@ left out. Lint and coverage, which `check --against` also runs, still read the c
 
 - **drift**: staleness on both axes, plus the decision notes waiting in `.inbox/` (`pending`),
   which never fail a plain run and are never seen by CI, since the inbox is not committed. Repository: commits since `last_indexed_commit`, minus
-  `.wikipokeignore`. When that commit is gone, because a pass on a branch was squash- or
+  `wiki/.wikipokeignore`. When that commit is gone, because a pass on a branch was squash- or
   rebase-merged, it counts from the newest commit that wrote that same checkpoint into
   `.wikipoke-state.json` (the merge itself), and says so beside the `behind` line; JSON gives it as
   `repo.fallback`. A checkpoint no commit wrote, and any in a shallow clone, stays broken. Known
@@ -409,10 +409,10 @@ left out. Lint and coverage, which `check --against` also runs, still read the c
   since the commit that wrote it, with the line it points at now or a note that the cited line
   itself changed: on a stale page, and on a fresh one (`moved`) that was re-stamped without being
   re-pointed. A citation not committed yet counts as current.
-- **coverage**: tracked files no page's `sources` claims, minus `.wikipokeignore`. Resolve a
+- **coverage**: tracked files no page's `sources` claims, minus `wiki/.wikipokeignore`. Resolve a
   cluster by writing a page or, when it is out of scope, by ignoring it on purpose. The report ends
   with how many files the ignore list took out, so a rule that hides too much is visible rather
-  than silent. In `.wikipokeignore`, a line starting with `!` brings paths back — which is how a
+  than silent. In `wiki/.wikipokeignore`, a line starting with `!` brings paths back — which is how a
   repository whose product is prose keeps its Markdown countable while still ignoring `*.md`.
 - **lint**: required keys, frontmatter a strict YAML parser reads differently (a warning), valid `type` and `confidence`, `synced` is a real commit — a warning rather than an error when `sources_key:` still answers — a well-formed `sources_key`, sources still
   match a tracked file, a source listed under "Never a source", over-broad sources (a whole package, more than half the indexable files, or more than fifty, a page's folders counted together), broken links (body, `related:` and `index.md`),

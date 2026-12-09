@@ -420,7 +420,7 @@ wikipoke hooks remove claude          # take one out
 | `claude` | a `SessionStart` entry in `.claude/settings.json`, plus the Claude Code skills | when a Claude Code session starts |
 | `opencode` | `.opencode/plugin/wikipoke.js` | when an OpenCode session starts, once per session |
 | `cursor` | `.cursor/rules/wikipoke.mdc` | a rule Cursor reads in every session |
-| `agents` | a delimited block in `AGENTS.md`, created if missing | Codex and any agent that reads `AGENTS.md` |
+| `agents` | a delimited block in `AGENTS.md`, created if missing, and an `@AGENTS.md` import in `CLAUDE.md` | Codex, Claude Code and any agent that reads `AGENTS.md` |
 | `decisions` | its own block in `AGENTS.md`, and `wiki/.inbox/.gitignore` | never: it asks agents to note decisions as they work ([use case 5](#5-the-decisions-behind-the-code)) |
 | `context` | a `PreToolUse` entry in `.claude/settings.json`; `.opencode/plugin/wikipoke-context.js` where the project uses OpenCode | when the agent opens or edits a file a page documents ([below](#the-context-hook)) |
 
@@ -472,7 +472,12 @@ overwritten; when `CONVENTIONS.md` differs from the template a newer wikipoke sh
 person: the notice tells an agent that runs them to report the difference, not to replace the file. Files owned by wikipoke carry
 a `managed by wikipoke` line. A file in their place that lacks that line is left alone, and the
 command says what to add by hand. In shared files (`.claude/settings.json`, `AGENTS.md`) wikipoke
-adds and removes only its own entry.
+adds and removes only its own entry. `CLAUDE.md` gets one line, `@AGENTS.md`, because Claude Code
+reads `CLAUDE.md` and not `AGENTS.md`: the `agents` and `decisions` hooks add it, or create a
+`CLAUDE.md` holding only it, unless the file already imports `AGENTS.md` or is a link to it (only
+a `.claude/CLAUDE.md` gets `@../AGENTS.md`). Removing a hook leaves the line while `AGENTS.md`
+exists, since it is how Claude Code reads the project's own rules too, and takes it out once
+`AGENTS.md` is gone.
 
 **After upgrading wikipoke**, run `wikipoke update`, in one step with the upgrade:
 
@@ -482,8 +487,8 @@ npm install -D wikipoke@latest && npx wikipoke update
 
 It refreshes the skills and updates the hooks an older version installed, and prints each file it
 changed. It installs no hook that was not there, and keeps `CONVENTIONS.md` and `.wikipokeignore`,
-which are the project's: it says when the shipped `CONVENTIONS.md` has changed, so you can carry
-over what you want. `wikipoke init` also refreshes the skills, but only lists the outdated hooks.
+which are the project's: it says when the shipped `CONVENTIONS.md` has changed and how to compare
+the two, and what to carry over is yours to decide. `wikipoke init` also refreshes the skills, but only lists the outdated hooks.
 
 ## The skills
 
