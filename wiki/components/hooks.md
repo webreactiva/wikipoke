@@ -10,13 +10,13 @@ sources:
   - templates/agents-block.md
   - templates/agents-decisions.md
   - templates/opencode-context.js
-synced: b8a1e63
-sources_key: 11d46944c685
+synced: 82d6377
+sources_key: 639bd69449a2
 related:
   - ./install.md
   - ../decisions/capture-decisions.md
   - ./pages.md
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 ---
 
 Five notifier hooks, a sixth that runs nothing, and since `b8a1e63` a seventh that runs the same
@@ -39,13 +39,19 @@ What differs between the five is only *when* someone is told:
 | `claude` | a `SessionStart` entry in `.claude/settings.json`, `sh "$CLAUDE_PROJECT_DIR/wiki/.wikipoke-hook.sh"` | the agent, at session start |
 | `opencode` | a plugin on `experimental.chat.system.transform` | the agent, once per session |
 | `cursor` | an `alwaysApply` rule telling the agent to run it | the agent, every session |
-| `agents` | a block in `AGENTS.md` saying the same | Codex and anything else that reads it |
+| `agents` | a block in `AGENTS.md` saying the same, and a `CLAUDE.md` that imports it | Codex, Claude Code and anything else that reads it |
 
 The two agent-side mechanisms are worth telling apart. The OpenCode plugin executes the notifier
 itself and pushes the output into the system prompt, memoised per session so a long session runs it
 once (`templates/opencode-plugin.js:8`); the Cursor rule and the `AGENTS.md` block only *ask* the
 agent to run it, because neither tool offers a place to run a command. The Claude hook sits in
 between: Claude Code runs the command, and what it prints reaches the session.
+
+Since `4943211` the `agents` block also reaches Claude Code, which does not read `AGENTS.md` on its
+own wherever a `CLAUDE.md` exists: the hook makes `CLAUDE.md` import it with an `@AGENTS.md` line,
+creating the file when there is none. How that line is placed, checked and taken away again is
+[the installer's](./install.md); the `decisions` block, which lives in the same file, gets the same
+import.
 
 ## Only one of the five cannot travel
 
@@ -78,7 +84,7 @@ notifier ends up mentioning them. See [the decision](../decisions/capture-decisi
 ## The seventh: `context`
 
 The notifier speaks at the edges of a session; `context` speaks in the middle of one, at the moment
-an agent opens or edits a file. It runs the same script with an argument, `sh .wikipoke-hook.sh
+an agent opens or edits a file, through a file tool or, since `d4116d3`, a plain shell command. It runs the same script with an argument, `sh .wikipoke-hook.sh
 context` (`templates/wikipoke-hook.sh:11`), which hands the agent's tool call on stdin to
 `wikipoke pages --hook` instead of running drift, and prints the pages that document that file or
 nothing ([the answer](./pages.md)). A missing CLI is silent in this mode
@@ -87,12 +93,15 @@ per session, not before every file.
 
 | tool | mechanism | when |
 | --- | --- | --- |
-| Claude Code | a `PreToolUse` entry in `.claude/settings.json` on `^(Read\|Edit\|MultiEdit\|Write\|NotebookEdit)$` | before the tool runs, as extra context |
+| Claude Code | a `PreToolUse` entry in `.claude/settings.json` on `^(Read\|Edit\|MultiEdit\|Write\|NotebookEdit\|Bash)$` | before the tool runs, as extra context |
 | OpenCode | `.opencode/plugin/wikipoke-context.js` on `tool.execute.after`, written only where the project shows OpenCode | after the tool runs, appended to its output in a `<code-wiki>` block |
 
 The OpenCode plugin builds Claude Code's hook shape itself, so one answer serves both
-(`templates/opencode-context.js:15`), and any failure, a timeout included, returns nothing
-(`templates/opencode-context.js:25`). The matcher is anchored so a tool whose name only starts with
+(`templates/opencode-context.js:17`), and any failure, a timeout included, returns nothing
+(`templates/opencode-context.js:27`). For its `bash` tool it passes the command line and the
+project directory as `cwd`, and for a file tool the resolved path (`templates/opencode-context.js:35`);
+which files a command touches is decided once, in the CLI ([the answer](./pages.md)), not in each
+plugin. The matcher is anchored so a tool whose name only starts with
 `Read` is left alone. Like `decisions` it has no signs and is never pre-ticked: it speaks on every
 file an agent opens, so it is something a project asks for.
 

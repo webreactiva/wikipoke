@@ -27,7 +27,7 @@ What this repository knows about itself. Start at
 - [components/lib.md](./components/lib.md) — the git, frontmatter, glob and page-listing helpers the three checks share, and the constraints each one encodes.
 - [components/install.md](./components/install.md) — how init, update, hooks add/remove and uninstall write files without ever taking something the project owns.
 - [components/hooks.md](./components/hooks.md) — the seven optional hooks, the one script six of them run (as the notifier or in context mode), and why none of them can write the wiki.
-- [components/pages.md](./components/pages.md) — which pages document a file, from the code's side; the staleness verdict it shares with drift, and the once-per-session note the context hook builds on it.
+- [components/pages.md](./components/pages.md) — which pages document a file, from the code's side; the staleness verdict it shares with drift, and the once-per-session note the context hook builds on it, from a file tool or a plain shell command.
 - [components/atlas.md](./components/atlas.md) — how `wikipoke atlas` turns the wiki into one snapshot that a browser page renders, served live or exported as a static site, without ever writing in the wiki.
 - [components/skills.md](./components/skills.md) — what each skill template instructs the agent to do, and the boundaries the wiki skills share.
 
@@ -44,6 +44,7 @@ What this repository knows about itself. Start at
 
 - [decisions/capture-decisions.md](./decisions/capture-decisions.md) — why agents note decisions in an uncommitted inbox as they implement, why one strict, editable section of CONVENTIONS.md decides which ones count, and why the hook that asks for them is not a notifier.
 - [decisions/checkpoint-fallback.md](./decisions/checkpoint-fallback.md) — why, after a squash or rebase merge, drift counts from the commit that wrote the lost checkpoint instead of calling the wiki broken, when it refuses to, and why `--strict` lets the squash warnings pass.
+- [decisions/claude-imports-agents.md](./decisions/claude-imports-agents.md) — why the agents and decisions hooks reach Claude Code through an @AGENTS.md line in CLAUDE.md rather than a second copy of their blocks, and why removing a hook leaves that line while AGENTS.md exists.
 - [decisions/cli-read-only.md](./decisions/cli-read-only.md) — why version 0.2 moved the writing out of the CLI and into the skills, and what was given up.
 - [decisions/content-key.md](./decisions/content-key.md) — why every page also carries what its sources hashed to, beside the commit rather than instead of it, and why the CLI prints the key instead of writing it.
 - [decisions/interactive-init.md](./decisions/interactive-init.md) — why `wikipoke init` asks a person step by step with a bundled @clack/prompts, why agents never see it, and which of its choices are hard to undo.
@@ -51,4 +52,5 @@ What this repository knows about itself. Start at
 - [decisions/okf-keys-unprefixed.md](./decisions/okf-keys-unprefixed.md) — why the wiki follows Open Knowledge Format 0.3 where OKF has a key of its own, and keeps `sources:` and its other keys unprefixed and with their own meaning.
 - [decisions/own-viewer.md](./decisions/own-viewer.md) — why the wiki is shown in wikipoke's own HTML viewer instead of a third-party one like Obsidian, and what that choice leaves open.
 - [decisions/plain-markdown-links.md](./decisions/plain-markdown-links.md) — why the wiki uses `[text](./page.md)` and reports `[[term]]` instead of resolving it.
+- [decisions/size-budgets.md](./decisions/size-budgets.md) — why lint measures the wiki's size and the distance from index.md only when a project sets budgets in .wikipoke.json, in approximate tokens, and why a hops budget replaces "not listed in index.md".
 - [decisions/typescript-two-ways.md](./decisions/typescript-two-ways.md) — why the CLI runs from its TypeScript sources in development but ships compiled, and what that costs.

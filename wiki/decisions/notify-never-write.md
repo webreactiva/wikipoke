@@ -6,12 +6,12 @@ sources:
   - templates/wikipoke-hook.sh
   - templates/post-commit
   - src/lib/context.ts
-synced: b8a1e63
-sources_key: 3a08a821db4f
+synced: 82d6377
+sources_key: e8b2607c4293
 related:
   - ../components/hooks.md
   - ../components/pages.md
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 verified: { by: claude-code/claude-opus-5-5, at: 2026-12-08T00:19:47Z }
 ---
 
@@ -43,7 +43,8 @@ one place automation is welcome: the agent reads that the wiki is three commits 
 
 **The `context` hook (`b8a1e63`) speaks while the agent works, and keeps the decision.** It runs the
 same script in its other mode (`templates/wikipoke-hook.sh:19`) and tells the agent which pages
-document the file it opens or edits ([the answer](../components/pages.md)), which is reading the wiki,
+document the file it opens or edits, through a file tool or, since `d4116d3`, a plain shell command
+([the answer](../components/pages.md)), which is reading the wiki,
 not writing it. The three properties hold, with one turned around on purpose. It never fails: every
 path still ends in `exit 0`, and the CLI swallows any error in that mode. It never calls a model. It
 exits early on an unseeded wiki. But a missing CLI is silent in this mode (`templates/wikipoke-hook.sh:26`):

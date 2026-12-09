@@ -7,9 +7,9 @@ sources:
   - src/lib/lint.ts
   - src/bin/wikipoke.ts
   - templates/skills/wikipoke-ingest/SKILL.md
-synced: b8a1e63
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
-sources_key: 109c5863474f
+synced: 82d6377
+verified: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
+sources_key: 2d47504e8334
 reversible: false
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-16T07:28:36Z }
 related:
@@ -51,13 +51,13 @@ on main itself. Nothing was broken: the code had moved past a point the merge ha
 - A shallow clone never takes it (`src/lib/drift.ts:363`): its grafted root "wrote" every file. It
   stays broken, with a hint to fetch the full history (`fetch-depth: 0`).
 - `--strict` fails on every finding except lint's `squash: true` warnings
-  (`src/bin/wikipoke.ts:433`, `src/lib/lint.ts:43`), which only the merge style made. `behind`
+  (`src/bin/wikipoke.ts:433`, `src/lib/lint.ts:47`), which only the merge style made. `behind`
   still fails it.
 - The line about the fallback prints only next to a `behind` line, so a current wiki keeps the
   notifier silent.
 - When `repo` carries `fallback`, the ingest skill never "says so and stops". It re-reads and
   re-stamps the pages flagged `squash`, and seals the checkpoint
-  (`templates/skills/wikipoke-ingest/SKILL.md:227`).
+  (`templates/skills/wikipoke-ingest/SKILL.md:232`).
 - Known limit: after a squash, code committed on the branch after its last pass reads as indexed,
   because the squash folds it into the fallback commit. A page with `sources_key:` still catches
   its own sources changing. A rebase merge does not have this problem.

@@ -6,8 +6,8 @@ sources:
   - AGENTS.md
   - templates/CONVENTIONS.md
   - src/lib/lint.ts
-synced: b8a1e63
-sources_key: 1474979199e0
+synced: 82d6377
+sources_key: 575d69573659
 decided_by: person
 reversible: true
 related:
@@ -16,6 +16,7 @@ related:
   - ../concepts/schema-lives-in-the-wiki.md
   - ../concepts/two-axes-of-staleness.md
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+verified: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 ---
 
 **Decision.** Every wiki wikipoke writes is an Open Knowledge Format v0.3 bundle, and stays one
@@ -48,9 +49,9 @@ drift, coverage, `key` and `pages` would all have to resolve paths per page. And
 `sources:` allows (`src/jobs/*.ts`), is not a resource at all.
 
 **What the checks enforce.** Lint follows OKF on the keys that are OKF's: `index.md` must declare
-`okf_version: "0.3"`, quoted (`src/lib/lint.ts:406`), a `status:` must be one of OKF's three values,
+`okf_version: "0.3"`, quoted (`src/lib/lint.ts:445`), a `status:` must be one of OKF's three values,
 a `superseded_by:` goes only on a deprecated page and a deprecated decision must name one
-(`src/lib/lint.ts:134`), and only the two trust keys may hold a map (`src/lib/lint.ts:376`). It never
+(`src/lib/lint.ts:148`), and only the two trust keys may hold a map (`src/lib/lint.ts:415`). It never
 asks for a prefix and never reads `sources:` as OKF would. See [the checks](../components/checks.md).
 
 **Reversible**, at a price that grows with every wiki: going to prefixes or to the native shape

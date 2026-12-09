@@ -4,9 +4,9 @@ type: entity
 responsibility: The git, frontmatter, glob and page-listing helpers the three checks share, and the constraints each one encodes.
 sources:
   - src/lib/lib.ts
-synced: 9c1aa05
-sources_key: 3dd2860bd387
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+synced: 82d6377
+sources_key: 1195df64334e
+generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 related:
   - ./checks.md
 ---
@@ -42,37 +42,37 @@ try/catch at every call site. There is no cache and no index of its own: every a
 from git at the moment a check runs, which is why nothing can go stale between runs.
 
 **Uncommitted work counts.** `changedSince()` unions `git diff --name-only <sha>` against the
-working tree with `git ls-files --others --exclude-standard` (`src/lib/lib.ts:241`), so a page goes
+working tree with `git ls-files --others --exclude-standard` (`src/lib/lib.ts:276`), so a page goes
 stale the moment its source is edited, not once the edit is committed. A wiki pass that edits code
 would therefore invalidate its own pages — which is one more reason the skills forbid it. With a
 ref, which is how `check drift --against <ref>` asks (since `0da6c99`), it reads only the diff from `<sha>` to that
-commit (`src/lib/lib.ts:239`), and nothing of the checkout counts.
+commit (`src/lib/lib.ts:274`), and nothing of the checkout counts.
 
-**A page's sources also hash to a key.** Since `942d6a6`, `sourcesKey()` (`src/lib/lib.ts:311`) answers the question
+**A page's sources also hash to a key.** Since `942d6a6`, `sourcesKey()` (`src/lib/lib.ts:346`) answers the question
 `synced:` answers without needing the commit to still exist, which is what a squash or rebase merge
 takes away. It takes every file the page's `sources:` match in the working tree, and hashes each
 path with the git blob id of its contents. `sources_key:` holds the first twelve hex characters
-(`KEY_LENGTH`, `src/lib/lib.ts:191`). A page with no sources has no key. A change reverted gets the
+(`KEY_LENGTH`, `src/lib/lib.ts:226`). A page with no sources has no key. A change reverted gets the
 old key back, so the page reads fresh again, which a commit distance cannot see. `sourcesKeyAt()`
-(`src/lib/lib.ts:324`) computes the same key from a commit's tree, read by `treeBlobs()`, so one page
-keys the same on two branches. Since `a632b60`, `treeBlobs()` throws when `git ls-tree` fails (`src/lib/lib.ts:338`):
+(`src/lib/lib.ts:359`) computes the same key from a commit's tree, read by `treeBlobs()`, so one page
+keys the same on two branches. Since `a632b60`, `treeBlobs()` throws when `git ls-tree` fails (`src/lib/lib.ts:373`):
 read as an empty tree, a failure would say the ref holds no wiki. Symlinks are left out of both
-trees by their git mode, 120000 (`src/lib/lib.ts:266`), so a checkout with `core.symlinks=false`, which
+trees by their git mode, 120000 (`src/lib/lib.ts:301`), so a checkout with `core.symlinks=false`, which
 writes them as plain files, keys like the commit it came from (`6c179f7`, #33). Submodules and
-directories fall to `lstat` in the checkout (`src/lib/lib.ts:289`). `blobTexts()`
-(`src/lib/lib.ts:352`) reads the blobs in one `git cat-file --batch`, cut by bytes rather than
+directories fall to `lstat` in the checkout (`src/lib/lib.ts:324`). `blobTexts()`
+(`src/lib/lib.ts:387`) reads the blobs in one `git cat-file --batch`, cut by bytes rather than
 characters, so an accented page does not shift the records after it.
 
 **The frontmatter parser is deliberately small.** Scalars, block lists and inline arrays; no
-nesting, no anchors, no multi-line strings (`src/lib/lib.ts:614`). The comment says why: the parser
+nesting, no anchors, no multi-line strings (`src/lib/lib.ts:649`). The comment says why: the parser
 is the contract `CONVENTIONS.md` documents, and one that accepts more than the contract lets pages
 drift out of it. Unknown keys are kept and ignored.
 
-**The ignore list is matched by git, twice.** `.wikipokeignore` is git pathspecs, so its `*`
+**The ignore list is matched by git, twice.** `wiki/.wikipokeignore` is git pathspecs, so its `*`
 crosses directories — which is not what a `sources:` glob does, and the two dialects must not be
-confused. `ignoreRules()` splits the file into plain lines and `!` lines (`src/lib/lib.ts:405`),
+confused. `ignoreRules()` splits the file into plain lines and `!` lines (`src/lib/lib.ts:440`),
 and `indexablePaths()` runs git once with the plain lines as `:(exclude)` pathspecs and once with
-the `!` lines to bring paths back (`src/lib/lib.ts:425`). Doing the second pass in git rather than
+the `!` lines to bring paths back (`src/lib/lib.ts:460`). Doing the second pass in git rather than
 in JavaScript is the whole point: one dialect decides everything, and re-inclusion is
 order-independent because it is a separate pass rather than a rule read top to bottom.
 `ignoredFiles()` inverts the result so coverage can say how many files the list hid, minus the
@@ -82,17 +82,17 @@ list from the ref as well.
 **Two glob rules do most of the work.** `normalizeSource()` turns a wildcard-free path that is a
 directory on disk into `dir/**`, so `sources: [src/billing/]` means what a reader thinks it means.
 Under `--against` it looks for that directory in the commit's tree instead. `isOverBroad()` flags a
-source that claims a directory carrying one of the known package manifests (`src/lib/lib.ts:690`),
+source that claims a directory carrying one of the known package manifests (`src/lib/lib.ts:725`),
 or the repository root: those are the claims that make
 [coverage read green for code nobody wrote up](../concepts/over-broad-sources.md).
 
 **Citations are found the same way links are.** `codeCitations()` pulls `path:line` references
-out of a page's prose (`src/lib/lib.ts:764`), stripping fenced blocks — a diagram or an example is
+out of a page's prose (`src/lib/lib.ts:799`), stripping fenced blocks — a diagram or an example is
 not a claim — but keeping inline code, since a citation is normally written in backticks. The
 code is blanked out character for character rather than cut (`src/lib/lib.ts:87`), so each
 citation and link keeps `at`, its index into the body: drift places a citation on its page line
 by it (since `9c1aa05`). `pageCitations()`
-(`src/lib/lib.ts:779`) adds the other form agents write, a Markdown link into the repository with a
+(`src/lib/lib.ts:814`) adds the other form agents write, a Markdown link into the repository with a
 GitHub line anchor (`#L12`, or the first line of `#L12-L20`), resolved the same way any repository
 link is; one pointer written both ways counts once, and `raw` keeps the text the page actually
 holds so a report names something findable. It is how `lint` checks the pointers `CONVENTIONS.md`
@@ -100,7 +100,7 @@ tells pages to use instead of transcribing code, and how `drift` finds the ones 
 re-point. Lines count from 1, so `file.js:0` is left
 to the prose rather than reported: until `b29f7f4` it crashed every check, the notifier included.
 
-**A `--dir` is chosen, not just validated.** `chooseWiki()` (`src/lib/lib.ts:130`) refuses a path
+**A `--dir` is chosen, not just validated.** `chooseWiki()` (`src/lib/lib.ts:165`) refuses a path
 outside the repository, the repository itself, and a path a file already occupies, and returns the
 reason as a sentence rather than `null`, so the CLI can print it before writing anything. Since
 `450cac0` and `98bb026` it also refuses what would make a wiki git never commits or a path the
@@ -111,9 +111,9 @@ embeds the path and the hooks run it through `sh`, and a symlink on the way that
 repository.
 
 **The "Never a source" list is read like the page types.** Since `072403d` `neverSources()`
-(`src/lib/lib.ts:533`) takes the files listed under the `## Never a source` heading of the wiki's
+(`src/lib/lib.ts:568`) takes the files listed under the `## Never a source` heading of the wiki's
 `CONVENTIONS.md` — the project's list, lock files by default — and `neverMatchers()` compiles each
-entry once per lint run (`src/lib/lib.ts:556`): an entry with no `/` is a file name found in any
+entry once per lint run (`src/lib/lib.ts:591`): an entry with no `/` is a file name found in any
 folder, so a monorepo's nested lock files count. The defaults stand in only when the heading is
 missing; a heading with an empty list switches the warning off. Only a single file counts as a hit,
 because a folder or a glob is the over-broad rule's to judge.
@@ -124,9 +124,17 @@ dropping a stray quote at either end as before, so the value wikipoke reads and 
 Obsidian or a site generator reads are the same. The parser is still the flat one below; lint warns
 about lines the two would read differently.
 
+**Budgets are read, not assumed.** Since `5f746ab` `readBudgets()` (`src/lib/lib.ts:131`) reads the
+optional `budgets` object of `.wikipoke.json` for [lint](./checks.md): `index`, `page` and `hops`,
+each a whole number above zero. It returns no budgets at all when the file or the key is missing,
+and separates what it could not use into `problems`, one sentence per bad key, so a typo costs a
+warning and not the run. `approxTokens()` (`src/lib/lib.ts:152`) is a quarter of the characters:
+no tokenizer ships with wikipoke, and a budget only has to be in the right order of magnitude. Why
+they are off unless set is [the decision](../decisions/size-budgets.md).
+
 **The inbox is a dot folder.** `INBOX_DIR` is `.inbox` (`src/lib/lib.ts:22`), and `listPages()`
 already skips every entry that starts with a dot, so decision notes are never walked as pages.
-`inboxNotes()` (`src/lib/lib.ts:580`) lists the `.md` files in it for drift and the CLI to count,
+`inboxNotes()` (`src/lib/lib.ts:615`) lists the `.md` files in it for drift and the CLI to count,
 and never reads them.
 
 **Links are plain Markdown on purpose.** `markdownLinks()` strips code fences and spans first, then

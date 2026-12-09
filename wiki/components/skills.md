@@ -9,9 +9,9 @@ sources:
   - templates/skills/wikipoke-agents/SKILL.md
   - templates/skills/wikipoke-implement/SKILL.md
   - templates/skills/wikipoke-decision/SKILL.md
-synced: b8a1e63
-sources_key: 1d520a00ccad
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+synced: 82d6377
+sources_key: a6618c6ef2ca
+generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 related:
   - ../concepts/skills-as-product.md
   - ../flows/ingest-pass.md
@@ -51,7 +51,7 @@ several, one decision at a time — against the code it
 names, and against the decision pages already there, then becomes a new page, extends one or
 supersedes one — the old page gaining `status: deprecated` once the code follows the new decision,
 and since `b8a1e63` a `superseded_by:` naming the page that replaced it, OKF's own pair of keys
-(`templates/skills/wikipoke-ingest/SKILL.md:88`), staying in force with a "will reverse" line while
+(`templates/skills/wikipoke-ingest/SKILL.md:89`), staying in force with a "will reverse" line while
 the reversal is still planned — and is deleted
 right after, so a pass cut short never integrates a note twice. A
 seed drains after its avenues, so the pages have something to link to. A note about code not yet
@@ -73,9 +73,9 @@ turning the superseded page's "will reverse" into "reversed" (`d34957f`).
 
 Since `7526c5e` the pass also says, on each page it touches, what it did: a page whose claims it
 wrote or rewrote gets `generated:`, one it re-read and found still true gets `verified:` with
-`generated:` left as it is (`templates/skills/wikipoke-ingest/SKILL.md:38`) — the four cases and
+`generated:` left as it is (`templates/skills/wikipoke-ingest/SKILL.md:39`) — the four cases and
 the actor they name are "The one template" in CONVENTIONS.md, and the reconcile re-stamp says which
-of the two it was (`templates/skills/wikipoke-ingest/SKILL.md:268`).
+of the two it was (`templates/skills/wikipoke-ingest/SKILL.md:273`).
 
 Three changes came from running it on a 1,480-file Laravel app through OpenCode. Every pass now
 closes with what it left, in numbers, and the next command to type (`3f36deb`): a seed that stops
@@ -88,11 +88,25 @@ that followed coverage wrote twenty-three module pages and not one decision. Tha
 the skill's own table, closed to the types wikipoke ships; `ecc7b09` made an added page type say what
 goes in it: what a type holds and where its evidence is now lives under "Where each type comes from"
 in `CONVENTIONS.md`, which the skill reads, and a type the project added is seeded from the evidence
-its entry names (`templates/skills/wikipoke-ingest/SKILL.md:166`) — the skill's built-in table stays
+its entry names (`templates/skills/wikipoke-ingest/SKILL.md:171`) — the skill's built-in table stays
 only as a fallback for a copy installed before the section existed. A part can be a topic
 as well as a path, so a flow a review proposed is ingested by name, and the close counts pages by
 type and speaks up when flows are fewer than one per three module pages or a dozen pages hold no
 decision.
+
+Since `e58d921` (#60) a part can also be a path of documents rather than code — an ADR folder, a
+`docs/` tree, design notes — and then the pass adopts them instead of rediscovering what they know
+(`templates/skills/wikipoke-ingest/SKILL.md:360`). It inventories them without touching, classifies
+each (a decision becomes a `decision` page with `decided_by: person`, since an ADR is the people's
+own record; a description feeds a component or flow page; a how-to for users stays where it is; an
+out-of-date one is reported), checks every claim against the code, and shows a migration map before
+writing anything. Each page links to the document it came from in its body, never in `sources:`,
+which stays the code; the documents themselves are never moved, edited or deleted. A seed that finds
+such documents seeds from the code as usual and says in its close how to adopt them
+(`templates/skills/wikipoke-ingest/SKILL.md:143`). And since `5f746ab` a reconcile that finishes over
+a [size budget](../decisions/size-budgets.md) acts on it in the same pass: a page over its budget is
+split, an index over its budget lists areas and lets their pages link down
+(`templates/skills/wikipoke-ingest/SKILL.md:280`).
 
 **`wikipoke-query`** answers a question from the wiki first, falls back to the code, and then
 offers to file the answer back. Notes waiting in `wiki/.inbox/` are leads, not answers: it never
@@ -135,16 +149,21 @@ description still never fired for a plain question, so every answer was raw expl
 code behaves … before any grep, glob or opening a source file"), and it fired on the first try.
 
 **`wikipoke-lint`** reads `wikipoke check` and explains it, and with `--deep` reads the pages as a
-body of text through eight lenses no script can apply: contradiction, expired claim, orphan concept,
-density, gap, missing kind, confidence, and, since `3e94960`, planned decisions — drop `planned:`
-where the code now does what the page says; ask the person when a plan sits that nobody carries
-out any more. Missing kind, since `86294e6`, counts pages by type and
+body of text through nine lenses no script can apply: contradiction, duplicate fact, expired claim,
+orphan concept, density, gap, missing kind, confidence, and, since `3e94960`, planned decisions —
+drop `planned:` where the code now does what the page says; ask the person when a plan sits that
+nobody carries out any more. Duplicate fact, since `8047151` (#59), is the contradiction before it
+happens: the same default, limit, layout, step order or key meaning written out in full on two pages
+agrees today, and the next reconcile rewrites only the page whose sources moved
+(`templates/skills/wikipoke-lint/SKILL.md:59`). The lens names the pages, proposes the owner, the page
+whose `sources:` hold the code, and a link in place of every other statement; the rule it enforces,
+"a fact lives on one page", is in `CONVENTIONS.md` under "Writing a page". Missing kind, since `86294e6`, counts pages by type and
 looks for what coverage cannot ask for — an entry point no flow follows, a design choice buried in a
 module page or in `git log` — and proposes each as a `wikipoke-ingest "<topic>"` command; on the
 Laravel app it produced the wiki's first two decision pages. Since `ecc7b09` the lens also reads
 "Where each type comes from" two ways: a type the project added whose evidence sits in the
 repository with no page of it — deploy scripts and no runbook — is itself a proposal
-(`templates/skills/wikipoke-lint/SKILL.md:73`), and a row in the page-types table with no entry
+(`templates/skills/wikipoke-lint/SKILL.md:80`), and a row in the page-types table with no entry
 under that section is a finding on its own, because no skill then knows what goes in the type. The same change made an over-broad
 warning keep the coverage total false while it stands, after a review called seven of them known
 debt and the coverage complete. Its expired-claim lens opens the citations a page already carries, because `check` knows a cited
@@ -152,13 +171,20 @@ line exists, not that it still says what the sentence claims. It proposes and do
 reconciling is ingest's job — and
 `--fix-trivial` is the narrow exception for broken links and missing index lines, and since
 `7526c5e` the two fix kinds differ in what they stamp: a claim fix writes `generated:` and leaves
-`synced:` and `sources_key:` alone, a link or a typo writes neither (`templates/skills/wikipoke-lint/SKILL.md:93`). Two rules keep it
+`synced:` and `sources_key:` alone, a link or a typo writes neither (`templates/skills/wikipoke-lint/SKILL.md:100`). Two rules keep it
 from generating noise: a finding you cannot back with a page quote or a `path:line` is an opinion,
 and "no findings" is a real outcome. Pending decision notes are debt like staleness, and its fix is
 an ingest before the branch or worktree goes away, since the notes live only in that working copy.
 Since `287f3c4` a `synced:` that a squash merge removed is reported as a warning marked `"squash": true`,
 but only while `sources_key:` still answers. It fails nothing, not even `--strict`, and the next
 reconcile re-stamps the page.
+
+Since `82d6377` (#62) each skill's `description:`, the text a runtime matches a request against,
+lists the phrases people actually use and says the same request in any language counts: "the wiki
+is behind", "reconcile the wiki", "import our ADRs" for ingest; "is the wiki in good shape?", "deep
+lint" for lint, which also says it is not for updating pages after code changed, so the two stop
+competing for the same request. The descriptions of `wikipoke-agents` and `wikipoke-decision` gained
+the "in any language" clause too.
 
 The ingest skill also says what to do when wikipoke itself was upgraded: `wikipoke update`, which
 refreshes the skills and the hooks already installed, after asking the person, since a hook changes

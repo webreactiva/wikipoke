@@ -6,14 +6,15 @@ sources:
   - src/lib/setup.ts
   - src/lib/prompts.ts
   - scripts/build.ts
-synced: b8a1e63
-sources_key: 971d3da8eb0f
+synced: 82d6377
+sources_key: 2a9a9e4ef17d
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 related:
   - ../flows/install.md
   - ./typescript-two-ways.md
   - ./cli-read-only.md
   - ../components/cli.md
+verified: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 ---
 
 **Decision.** Since `f5879b8` (issue #2, PR #10), `wikipoke init` run by a person at a terminal

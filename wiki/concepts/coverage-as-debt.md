@@ -6,9 +6,9 @@ sources:
   - src/lib/coverage.ts
   - templates/wikipokeignore
   - src/bin/wikipoke.ts
-synced: b8a1e63
-sources_key: 613c59f1fb25
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+synced: 82d6377
+sources_key: 9d0c1d06dca8
+verified: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 related:
   - ./over-broad-sources.md
   - ../flows/ingest-pass.md
@@ -47,7 +47,7 @@ where that line sits in the file does not matter.
 
 Coverage earns its place by being *mechanical and finite*: it turns "is the wiki done?", which has
 no answer, into a list of file clusters, which has a next step. Resolve a cluster by writing the
-page it earns, or by ignoring it in `.wikipokeignore` — which is a conscious call, recorded in a
+page it earns, or by ignoring it in `wiki/.wikipokeignore` — which is a conscious call, recorded in a
 file, not silence.
 
 Decision notes waiting in the inbox (`pending`, since `35f9c8a`) are treated the same way: debt a
