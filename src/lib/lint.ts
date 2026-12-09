@@ -1,6 +1,7 @@
 // Integrity: "is the wiki internally sound?", everything a machine can decide.
 //
-// Frontmatter contract, link graph, dead sources, over-broad sources, orphans, index coverage. It
+// Frontmatter contract, link graph, dead sources, over-broad sources, orphans, index coverage, and
+// the size budgets a project turned on. It
 // never judges the prose: contradictions between pages, expired claims and thin pages are the
 // wikipoke-lint skill's deep pass, which reads the pages.
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -11,9 +12,11 @@ import {
   CONFIDENCE,
   INDEX_SCALE_LIMIT,
   KEY_SHAPE,
+  CONFIG_FILE,
   NON_PAGES,
   REQUIRED_KEYS,
   STATE_FILE,
+  approxTokens,
   asList,
   color,
   commitExists,
@@ -29,6 +32,7 @@ import {
   pageCitations,
   pageTypes,
   parseFrontmatter,
+  readBudgets,
   readPage,
   relatedLinks,
   trackedFiles,
@@ -77,6 +81,10 @@ export function run({ root, wikiDir, wiki }: CheckContext): LintResult {
   const neverMatch = neverMatchers(never.entries);
   const pageFiles = new Set(pages.map((p) => p.rel));
   const inbound = new Map(pages.map((p) => [p.rel, 0]));
+  // Which pages each page and the index link to: only measured when a `hops` budget asks.
+  const edges = new Map<string, Set<string>>();
+  const { budgets, problems: budgetProblems } = readBudgets(root);
+  for (const problem of budgetProblems) add("warn", `${CONFIG_FILE}: ${problem}; it is ignored`);
   const tracked = trackedFiles(root);
   const trackedSet = new Set(tracked);
   const readSource = sourceReader(root);
@@ -105,7 +113,13 @@ export function run({ root, wikiDir, wiki }: CheckContext): LintResult {
 
   // The index is the map: a broken link there is as bad as one on a page.
   if (indexRaw)
-    checkLinks(markdownLinks(indexRaw, "index.md", wikiDir, root), { pageFiles, root, add, page: "index.md", self: "index.md" });
+    checkLinks(markdownLinks(indexRaw, "index.md", wikiDir, root), { pageFiles, root, add, page: "index.md", self: "index.md", edges });
+  if (indexRaw && budgets?.index && approxTokens(indexRaw) > budgets.index)
+    add(
+      "warn",
+      `${wiki}/index.md is about ${approxTokens(indexRaw)} tokens, over its budget of ${budgets.index}: ` +
+        `list areas instead of every page, each area's page linking down to its own`,
+    );
 
   for (const page of pages) {
     const meta = page.meta;
@@ -223,8 +237,10 @@ export function run({ root, wikiDir, wiki }: CheckContext): LintResult {
         ...relatedLinks(meta, page.rel, wikiDir, root),
         ...relatedLinks({ related: successor ? [successor] : [] }, page.rel, wikiDir, root),
       ],
-      { pageFiles, root, add, page: page.id, self: page.rel, inbound },
+      { pageFiles, root, add, page: page.id, self: page.rel, inbound, edges },
     );
+    if (budgets?.page && approxTokens(page.raw) > budgets.page)
+      add("warn", `about ${approxTokens(page.raw)} tokens, over the page budget of ${budgets.page}: split it, one page per thing it explains`, page.id);
 
     for (const raw of wikilinks(page.body))
       add("warn", `\`${raw}\` is not a link in this wiki: write [text](./page.md)`, page.id);
@@ -239,7 +255,30 @@ export function run({ root, wikiDir, wiki }: CheckContext): LintResult {
     for (const m of page.body.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "").matchAll(/\[[^\]]*?:(\d+)(?:-\d+)?\]\([^)\s]*#L(\d+)[^)\s]*\)/g))
       if (m[1] !== m[2]) add("warn", `\`${m[0]}\` says line ${m[1]} and links to line ${m[2]}: one of them moved`, page.id);
 
-    if (indexRaw && !indexRaw.includes(page.rel)) add("warn", "not listed in index.md", page.id);
+    // With a hops budget the index may list areas rather than every page: distance replaces this.
+    if (indexRaw && !budgets?.hops && !indexRaw.includes(page.rel)) add("warn", "not listed in index.md", page.id);
+  }
+
+  if (indexRaw && budgets?.hops) {
+    // Breadth first from the index: a page is as far as the fewest links an agent follows to it.
+    const distance = new Map<string, number>([["index.md", 0]]);
+    let frontier = ["index.md"];
+    while (frontier.length) {
+      const next: string[] = [];
+      for (const from of frontier)
+        for (const to of edges.get(from) ?? [])
+          if (!distance.has(to)) {
+            distance.set(to, (distance.get(from) ?? 0) + 1);
+            next.push(to);
+          }
+      frontier = next;
+    }
+    for (const page of pages) {
+      const hops = distance.get(page.rel);
+      if (hops === undefined) add("warn", `no chain of links reaches it from index.md (budget: ${budgets.hops}): link it from the index or from a page near it`, page.id);
+      else if (hops > budgets.hops)
+        add("warn", `${hops} links from index.md, past the budget of ${budgets.hops}: link it from the index or from a page nearer it`, page.id);
+    }
   }
 
   for (const [rel, count] of inbound)
@@ -522,9 +561,11 @@ interface LinkContext {
   page: string;
   self: string;
   inbound?: Map<string, number>;
+  /** Filled with the pages each page links to, for the distance from the index. */
+  edges?: Map<string, Set<string>>;
 }
 
-function checkLinks(links: Link[], { pageFiles, root, add, page, self, inbound }: LinkContext): void {
+function checkLinks(links: Link[], { pageFiles, root, add, page, self, inbound, edges }: LinkContext): void {
   for (const link of links) {
     if (link.kind === "external" || link.target === null) continue;
     if (link.kind === "repo") {
@@ -533,6 +574,10 @@ function checkLinks(links: Link[], { pageFiles, root, add, page, self, inbound }
     }
     if (pageFiles.has(link.target)) {
       if (inbound && link.target !== self) inbound.set(link.target, (inbound.get(link.target) ?? 0) + 1);
+      if (edges && link.target !== self) {
+        const out = edges.get(self) ?? new Set<string>();
+        edges.set(self, out.add(link.target));
+      }
       continue;
     }
     if (NON_PAGES.has(link.target)) continue;

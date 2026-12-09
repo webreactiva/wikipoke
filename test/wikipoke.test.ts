@@ -305,6 +305,43 @@ test("hooks remove takes out one hook at a time, and the notifier goes with the 
   assert.ok(!existsSync(join(bare, "CLAUDE.md")), "the CLAUDE.md that only imported it goes too");
 });
 
+test("size budgets are off until .wikipoke.json sets them, and then lint warns past each", () => {
+  const root = repo();
+  seed(root);
+  const lintOut = (): string => wikipoke(root, "check", "lint").out;
+  const quiet = lintOut();
+  assert.doesNotMatch(quiet, /budget/, "no budgets, no word about them");
+
+  // A long page, a deep page behind it, and budgets small enough to trip.
+  page(root, "components/billing/invoice.md", { body: "Up to [billing](../billing.md).\n\n" + "word ".repeat(400) });
+  page(root, "components/billing/invoice/rounding.md", { body: "Up to [invoice](../invoice.md)." });
+  put(root, "wiki/components/billing.md", read(root, "wiki/components/billing.md").replace("Back to", "See [invoice](./billing/invoice.md). Back to"));
+  put(root, "wiki/components/billing/invoice.md", read(root, "wiki/components/billing/invoice.md").replace("Up to", "Down to [rounding](./invoice/rounding.md). Up to"));
+  put(root, ".wikipoke.json", JSON.stringify({ budgets: { index: 10, page: 300, hops: 2 } }));
+  const out = lintOut();
+  assert.match(out, /wiki\/index\.md is about \d+ tokens, over its budget of 10/);
+  assert.match(out, /components\/billing\/invoice — about \d+ tokens, over the page budget of 300/);
+  assert.match(out, /components\/billing\/invoice\/rounding — 3 links from index\.md, past the budget of 2/);
+  // With a hops budget, a page reached through its area's page need not be listed in the index.
+  assert.doesNotMatch(out, /components\/billing\/invoice — not listed in index\.md/);
+
+  // A page nothing reaches from the index, and a budget that is not one.
+  put(root, ".wikipoke.json", JSON.stringify({ budgets: { hops: 1, pages: 9, page: "big" } }));
+  page(root, "concepts/lonely.md", { body: "Nobody links here." });
+  const odd = lintOut();
+  assert.match(odd, /concepts\/lonely — no chain of links reaches it from index\.md/);
+  assert.match(odd, /`budgets\.pages` is not a budget/);
+  assert.match(odd, /`budgets\.page` must be a whole number above 0/);
+
+  // init --dir keeps what else the project set in .wikipoke.json.
+  wikipoke(root, "init", "--dir", "docs/wiki");
+  const config = JSON.parse(read(root, ".wikipoke.json")) as { wiki?: string; budgets?: unknown };
+  assert.equal(config.wiki, "docs/wiki");
+  assert.deepEqual(config.budgets, { hops: 1, pages: 9, page: "big" });
+  wikipoke(root, "init", "--dir", "wiki");
+  assert.deepEqual(JSON.parse(read(root, ".wikipoke.json")), { budgets: { hops: 1, pages: 9, page: "big" } });
+});
+
 test("the agents hook makes CLAUDE.md import AGENTS.md, so Claude Code reads the block too", () => {
   // No CLAUDE.md: one is created holding only the import.
   const fresh = repo();

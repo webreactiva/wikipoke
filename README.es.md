@@ -731,6 +731,22 @@ escribes. `--json` da lo mismo para las skills; `--hook` lee en su lugar la llam
 stdin, para [el hook `context`](#el-hook-context). Lee e imprime, como todos los comandos salvo
 `init` y `hooks`.
 
+**Presupuestos de tamaño (opcionales).** La wiki ahorra tokens mientras un agente sin memoria se
+orienta en pocas lecturas, y una wiki que crece lo pierde sin hacer ruido: `index.md` se convierte
+en el fichero más caro de leer, las páginas se alargan y algunas quedan lejos del índice. Un
+proyecto que quiera que lint lo vigile define presupuestos en `.wikipoke.json`:
+
+```json
+{ "budgets": { "index": 4000, "page": 3000, "hops": 2 } }
+```
+
+`index` y `page` son tokens aproximados (una cuarta parte de los caracteres: wikipoke no trae
+tokenizador), y `hops`, los enlaces que como mucho sigue un agente desde `index.md` hasta una
+página. Lint avisa de cada uno que se pase. Con `hops`, `index.md` puede listar áreas en vez de
+todas las páginas, y la página de cada área enlaza a las suyas; la distancia sustituye a «not listed
+in index.md». Sin `budgets` no se mide ni se imprime nada. Son avisos: un `check` normal sigue en
+verde, y `--strict` solo falla por ellos en un proyecto que los activó.
+
 ## `wikipoke atlas`
 
 ```sh

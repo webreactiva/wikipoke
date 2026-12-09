@@ -116,6 +116,41 @@ export function wikiDir(root: string): string {
   }
 }
 
+/**
+ * Size budgets a project turned on in `.wikipoke.json`, each optional: `index` and `page` in
+ * approximate tokens, `hops` in links from `index.md`. Off unless set: a wiki is never measured
+ * against a size nobody chose.
+ */
+export interface Budgets {
+  index?: number;
+  page?: number;
+  hops?: number;
+}
+
+/** The budgets `.wikipoke.json` sets, or null for none, and what in them could not be read. */
+export function readBudgets(root: string): { budgets: Budgets | null; problems: string[] } {
+  let value: unknown;
+  try {
+    value = (JSON.parse(readFileSync(join(root, CONFIG_FILE), "utf8")) as { budgets?: unknown }).budgets;
+  } catch {
+    return { budgets: null, problems: [] };
+  }
+  if (value === undefined) return { budgets: null, problems: [] };
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return { budgets: null, problems: ["`budgets` must be an object, such as { \"index\": 4000, \"page\": 3000, \"hops\": 2 }"] };
+  const budgets: Budgets = {};
+  const problems: string[] = [];
+  for (const [key, raw] of Object.entries(value)) {
+    if (key !== "index" && key !== "page" && key !== "hops") problems.push(`\`budgets.${key}\` is not a budget: index, page and hops are`);
+    else if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 1) problems.push(`\`budgets.${key}\` must be a whole number above 0`);
+    else budgets[key] = raw;
+  }
+  return { budgets: Object.keys(budgets).length ? budgets : null, problems };
+}
+
+/** Tokens, approximately: a quarter of the characters. No tokenizer ships with wikipoke. */
+export const approxTokens = (text: string): number => Math.ceil(text.length / 4);
+
 /** A `--dir` path: the wiki directory it names, or why it cannot hold one. */
 export type WikiChoice = { ok: true; wiki: string } | { ok: false; problem: string };
 

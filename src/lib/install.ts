@@ -231,7 +231,17 @@ export function init(root: string, { dir }: InitOptions = {}): Report {
     const path = join(root, CONFIG_FILE);
     const current = read(path);
     // The default needs no configuration; anything else is written down so nothing has to guess.
-    const wanted_ = wiki === DEFAULT_WIKI ? null : `${JSON.stringify({ wiki }, null, 2)}\n`;
+    // Only `wiki` is this command's: whatever else the project set there (budgets) stays.
+    let rest: Record<string, unknown> = {};
+    try {
+      const parsed: unknown = current === null ? {} : JSON.parse(current);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) rest = { ...(parsed as Record<string, unknown>) };
+    } catch {
+      // unreadable: rewritten with the wiki alone, as before
+    }
+    delete rest.wiki;
+    const config = wiki === DEFAULT_WIKI ? rest : { wiki, ...rest };
+    const wanted_ = Object.keys(config).length ? `${JSON.stringify(config, null, 2)}\n` : null;
     if (wanted_ === null && current !== null) {
       rmSync(path);
       out.removed.push(CONFIG_FILE);

@@ -695,6 +695,22 @@ purpose. Paths are read from where you type them. `--json` gives the same for th
 reads an agent's tool call on stdin instead, for [the `context` hook](#the-context-hook). It reads
 and prints, like every other command but `init` and `hooks`.
 
+**Size budgets (optional).** The wiki saves tokens while an agent with no memory finds its way in a
+few reads, and a growing wiki loses that quietly: `index.md` becomes the most expensive file to
+read, pages get long, some end up far from the index. A project that wants lint to watch for it
+sets budgets in `.wikipoke.json`:
+
+```json
+{ "budgets": { "index": 4000, "page": 3000, "hops": 2 } }
+```
+
+`index` and `page` are approximate tokens (a quarter of the characters: wikipoke ships no
+tokenizer), `hops` the most links an agent follows from `index.md` to reach a page. Lint then warns
+about each one exceeded. With `hops` set, `index.md` may list areas instead of every page, each
+area's page linking down to its own, and the distance replaces "not listed in index.md". Without
+`budgets`, nothing is measured and nothing is printed. They are warnings: a plain `check` stays
+green, and `--strict` fails on them only in a project that turned them on.
+
 ## `wikipoke atlas`
 
 ```sh

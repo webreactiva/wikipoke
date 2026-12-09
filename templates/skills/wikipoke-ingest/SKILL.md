@@ -273,7 +273,10 @@ index.md · log.md entry · advance .wikipoke-state.json to HEAD (after the chec
    them to coverage. Sources pointing at moved or deleted files: fix or retire the
    page.
 6. **Refresh `index.md`** for any page added, retitled or with a new
-   `responsibility`.
+   `responsibility`. When the project sets size budgets (`budgets` in
+   `.wikipoke.json`, see CONVENTIONS.md) and the final check warns past one, act on it in
+   this pass: split a page over its budget into one page per thing it explains, and when
+   `index.md` is over, list each area once and let its page link down to the rest.
 7. **Seal.** Add a `* **wikipoke-ingest**: …` entry to `log.md` (its shape is under
    "Every mode ends here"). Then, **only after the final check passes**,
    advance the checkpoint with the same command as a seed — never by typing the sha:
