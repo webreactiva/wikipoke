@@ -496,7 +496,7 @@ the two, and what to carry over is yours to decide. `wikipoke init` also refresh
 | --- | --- |
 | `wikipoke-ingest` | seeds the wiki; reconciles pages with what changed since the checkpoint; or, given a path or a topic, documents a part no pass has covered (`all`: every part, one pass each) |
 | `wikipoke-query` | answers from the wiki first, falls back to the code, and offers to file the answer back |
-| `wikipoke-lint` | explains what `check` found; with `--deep`, reads the pages for contradictions, expired claims, gaps, and the flows and decisions coverage cannot ask for |
+| `wikipoke-lint` | explains what `check` found; with `--deep`, reads the pages for contradictions, facts stated on two pages, expired claims, gaps, and the flows and decisions coverage cannot ask for |
 | `wikipoke-decision` | writes a decision a person took, in their words, as a decision page: asks what is missing, checks it against the code, shows the draft and writes after a yes |
 | `wikipoke-implement` | implements a plan and notes the decisions worth keeping in `wiki/.inbox/` as it goes; runs only when you name it |
 | `wikipoke-agents` *(experimental)* | audits or writes `AGENTS.md`, and the nested ones a subdirectory needs, about the code and not the wiki; shows the change as a diff and writes only after a yes |

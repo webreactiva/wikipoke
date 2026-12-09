@@ -1,6 +1,6 @@
 ---
 name: wikipoke-lint
-description: "Check the wiki's health and report what to fix. By default runs the deterministic checks (integrity, staleness, coverage) and explains each finding. With --deep, also reads the pages as a body of text to catch what no script can: contradictions, expired claims, concepts with no page, pages that only restate signatures, undocumented subsystems, missing flows and decisions, wrong confidence. Proposes; fixes nothing without a yes. Use when: (1) the user invokes /wikipoke-lint, (2) the user says 'review the wiki', 'check the wiki', 'is the wiki still right?', (3) every few weeks."
+description: "Check the wiki's health and report what to fix. By default runs the deterministic checks (integrity, staleness, coverage) and explains each finding. With --deep, also reads the pages as a body of text to catch what no script can: contradictions, facts stated on two pages, expired claims, concepts with no page, pages that only restate signatures, undocumented subsystems, missing flows and decisions, wrong confidence. Proposes; fixes nothing without a yes. Use when: (1) the user invokes /wikipoke-lint, (2) the user says 'review the wiki', 'check the wiki', 'is the wiki still right?', (3) every few weeks."
 argument-hint: "[--deep] [--fix-trivial] [--path=<glob>]"
 ---
 <!-- managed by wikipoke: `wikipoke init` rewrites this file. Project rules go in wiki/CONVENTIONS.md. -->
@@ -15,9 +15,10 @@ Two layers under one verb. The first is a machine; the second is a reading.
           │
           ├── default ──► explain the findings · propose fixes
           │
-          └── --deep  ──► read the pages themselves, seven lenses:
-                          contradiction · expired · orphan concept
-                          density · gap · missing kind · confidence
+          └── --deep  ──► read the pages themselves, through nine lenses:
+                          contradiction · duplicate fact · expired
+                          orphan concept · density · gap · missing kind
+                          confidence · planned decisions
                                    │
                                    ▼
                       prioritized findings + a proposed fix each
@@ -51,10 +52,16 @@ It **proposes; it does not rewrite.** Reconciling with the code is
 ## `--deep` pass
 
 Also read the wiki **as a body of text**: the pages, not the code. Scope it with
-`--path` on a large wiki and say what you skipped. Seven lenses:
+`--path` on a large wiki and say what you skipped. Nine lenses:
 
 - **Contradiction**: two pages asserting incompatible things. Name both, and which
   one the code supports.
+- **Duplicate fact**: the same fact written out in full on more than one page — a
+  default, a limit, a file layout, the order of a flow's steps, what a key means. It
+  agrees today; it is the contradiction the next reconcile makes, when it rewrites the
+  page whose sources moved and not the other. Name the pages, propose the owner (the
+  page whose `sources:` hold the code), and propose replacing each other statement with
+  a link to it. A one-line mention that points at the owner is not a duplicate.
 - **Expired claim**: true once, not now. Verify against the code before calling it,
   and cite `path:line`. Open the citations the pages already carry, too: `check`
   knows a cited line exists, not that it still says what the sentence claims.

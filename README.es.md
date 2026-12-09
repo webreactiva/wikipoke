@@ -520,7 +520,7 @@ hooks desactualizados.
 | --- | --- |
 | `wikipoke-ingest` | siembra la wiki; reconcilia las páginas con lo que ha cambiado desde el checkpoint; o, si le das una ruta o un tema, documenta una parte que ninguna pasada ha cubierto (`all`: cada parte, una pasada cada una) |
 | `wikipoke-query` | responde primero desde la wiki, recurre al código si hace falta y se ofrece a guardar la respuesta |
-| `wikipoke-lint` | explica lo que ha encontrado `check`; con `--deep`, lee las páginas en busca de contradicciones, afirmaciones caducadas, huecos, y los flujos y decisiones que la cobertura no puede pedir |
+| `wikipoke-lint` | explica lo que ha encontrado `check`; con `--deep`, lee las páginas en busca de contradicciones, datos repetidos en dos páginas, afirmaciones caducadas, huecos, y los flujos y decisiones que la cobertura no puede pedir |
 | `wikipoke-decision` | escribe una decisión que tomó una persona, con sus palabras, como página de decisión: pregunta lo que falta, la contrasta con el código, enseña el borrador y escribe tras un sí |
 | `wikipoke-implement` | implementa un plan y va apuntando en `wiki/.inbox/` las decisiones que merece la pena guardar; solo se ejecuta cuando la nombras |
 | `wikipoke-agents` *(experimental)* | revisa o escribe `AGENTS.md`, y los anidados que necesita un subdirectorio, sobre el código y no sobre la wiki; enseña el cambio como diff y solo escribe tras un sí |

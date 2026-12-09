@@ -336,6 +336,10 @@ away; `wikipoke check drift` counts them until then.
   rejected and logged." Two cases explained together read as one, and an agent answering from the
   page merges them: the page is often all it reads.
 - A page that does not fit in two screens is usually two pages.
+- **A fact lives on one page**: the one whose `sources:` hold the code it is about. Other pages
+  link to it instead of restating it. A default, a limit, a file layout, the order of a flow's
+  steps or what a key means, written out on two pages, is a contradiction waiting to happen: the
+  next pass rewrites the page whose sources moved and leaves the other saying the old thing.
 - When a change **contradicts** what a page claimed, do not overwrite in silence: say what it used
   to be and what changed it, with the SHA. That is the part git tells badly.
 - On a `decision` page the valuable half is **the discarded alternative and why**. If neither the
