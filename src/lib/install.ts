@@ -457,7 +457,8 @@ function removeBlock(root: string, pattern: RegExp, label: string, out: Report):
 
 /**
  * Where Claude Code would import AGENTS.md from, and whether it already does. Claude Code reads
- * CLAUDE.md, not AGENTS.md, so the agents block reaches it only through an `@AGENTS.md` line: in
+ * AGENTS.md only where no CLAUDE.md exists, and some of its sessions never do, so the agents block
+ * reaches it for certain only through an `@AGENTS.md` line: in
  * ./CLAUDE.md, or in .claude/CLAUDE.md when that is the only one, where the path climbs a level. A
  * CLAUDE.md that is a link to AGENTS.md already is the same file.
  */

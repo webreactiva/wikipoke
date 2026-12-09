@@ -92,6 +92,12 @@ Cuándo compensa y cuándo no:
   construir la wiki tardó entre 70 y 100 preguntas en amortizarse.
 - **No compensa** para preguntas sueltas, para preguntas que nombran algo que el código dice tal cual
   (lo encuentra un `grep`), ni en un equipo que no va a leer lo que guardan sus agentes.
+- **Pierde** donde el código cambia más rápido de lo que alguien lanza una reconciliación: `check`
+  dice qué páginas se quedaron atrás, pero una wiki que nadie reconcilia es una lista de páginas
+  desactualizadas. Tampoco es para documentación de usuario final: documenta el código para quien
+  lo cambia. Y no toda pregunta cubierta sale más barata: una de seis en esa app Laravel costó un 7%
+  más, y la primera vez que una pregunta da con un hueco cuesta más que explorar, porque además se
+  guarda la respuesta.
 
 Cómo usarlo para eso:
 
@@ -352,6 +358,27 @@ de los dos comandos, y `npm run link` dentro de este repositorio lo compila y po
 > el `package.json` del proyecto acaba nombrando una ruta que solo existe en tu máquina. Enlázalo de
 > forma global; los hooks encuentran un `wikipoke` global igual que uno local.
 
+**Dónde lo encuentra cada agente.** `init` escribe las skills en `.claude/skills/` y en
+`.agents/skills/`, así que todos los agentes de abajo las encuentran sin que hagas nada; lo que
+cambia es el fichero de instrucciones que lee cada uno y los hooks que le llegan. Según lo
+documentaban en diciembre de 2026 (mueven estas carpetas: revisa el tuyo si una skill no aparece):
+
+| Agente | Lee las skills de | Lee instrucciones de | Hooks que le llegan |
+| --- | --- | --- | --- |
+| Claude Code | `.claude/skills/` | `CLAUDE.md`; `AGENTS.md` solo donde no hay `CLAUDE.md`, y por eso `agents` añade un import `@AGENTS.md` | `claude`, `context`, `agents`, `decisions` |
+| Codex CLI | `.agents/skills/` | `AGENTS.md` | `agents`, `decisions` |
+| OpenCode | `.agents/skills/`, `.claude/skills/` | `AGENTS.md` | `opencode`, `context`, `agents`, `decisions` |
+| Cursor | `.agents/skills/`, `.claude/skills/` | `.cursor/rules/`, `AGENTS.md` | `cursor`, `agents`, `decisions` |
+| Gemini CLI | `.agents/skills/` | `GEMINI.md`; `AGENTS.md` si su ajuste `context.fileName` lo incluye | `agents`, `decisions`, con ese ajuste |
+| GitHub Copilot | `.agents/skills/`, `.claude/skills/` | `AGENTS.md`, `.github/copilot-instructions.md` | `agents`, `decisions` |
+| Apps de Claude (claude.ai, escritorio) | una carpeta de skill subida como zip | — | ninguno |
+
+El hook `git` le llega a quien haga commit, con cualquier agente o con ninguno. Las apps de Claude
+pueden cargar una skill, pero no tienen checkout, ni git, ni CLI contra el que ejecutarla, así que
+wikipoke no funciona ahí. Una skill se invoca como `/wikipoke-query` en Claude Code y Cursor y
+como `$wikipoke-query` en Codex, y todos los agentes de arriba también la eligen por su descripción
+cuando la petición encaja.
+
 Después, en el repositorio:
 
 ```sh
@@ -513,7 +540,8 @@ lleva: el aviso le dice al agente que los ejecuta que informe de la diferencia, 
 fichero. Los ficheros de wikipoke llevan una línea `managed by wikipoke`. Si en su lugar hay un fichero sin esa línea, se deja como
 está, y el comando dice qué añadir a mano. En los ficheros compartidos (`.claude/settings.json`,
 `AGENTS.md`) wikipoke solo añade y quita su propia entrada. `CLAUDE.md` recibe una línea,
-`@AGENTS.md`, porque Claude Code lee `CLAUDE.md` y no `AGENTS.md`: los hooks `agents` y `decisions`
+`@AGENTS.md`, porque Claude Code solo lee `AGENTS.md` donde no hay `CLAUDE.md`, y algunas de sus
+sesiones nunca: los hooks `agents` y `decisions`
 la añaden, o crean un `CLAUDE.md` que solo la contiene, salvo que el fichero ya importe `AGENTS.md`
 o sea un enlace a él (si solo hay `.claude/CLAUDE.md`, recibe `@../AGENTS.md`). Quitar un hook
 deja la línea mientras exista `AGENTS.md`, porque es también como Claude Code lee las reglas propias

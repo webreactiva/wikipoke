@@ -89,6 +89,11 @@ When it pays off, and when it does not:
   took 70 to 100 questions to pay back.
 - **It does not** for one-off questions, for questions that name something the code spells out (one
   `grep` finds it), or in a team that will not read what its agents file.
+- **It loses** where the code changes faster than anyone runs a reconcile: `check` says which pages
+  went stale, but a wiki nobody reconciles is a list of stale pages. It is not for documentation
+  for end users either: it documents the code for whoever changes it. And not every covered
+  question gets cheaper: one of six on that Laravel app cost 7% more, and the first time a question
+  finds a gap it costs more than exploring, because the answer gets filed too.
 
 How to use it for that:
 
@@ -335,6 +340,26 @@ command, and `npm run link` inside this repository compiles it and puts `wikipok
 > and the project's `package.json` ends up naming a path that exists only on your machine. Link it
 > globally instead; the hooks find a global `wikipoke` as well as a local one.
 
+**Where each agent finds it.** `init` writes the skills to both `.claude/skills/` and
+`.agents/skills/`, so every agent below finds them without a step of yours; what differs is the
+instruction file each one reads and the hooks that reach it. As the runtimes documented it in
+December 2026 (they move these folders: check yours if a skill does not show up):
+
+| Agent | Reads the skills from | Reads instructions from | Hooks that reach it |
+| --- | --- | --- | --- |
+| Claude Code | `.claude/skills/` | `CLAUDE.md`; `AGENTS.md` only where no `CLAUDE.md` exists, which is why `agents` adds an `@AGENTS.md` import | `claude`, `context`, `agents`, `decisions` |
+| Codex CLI | `.agents/skills/` | `AGENTS.md` | `agents`, `decisions` |
+| OpenCode | `.agents/skills/`, `.claude/skills/` | `AGENTS.md` | `opencode`, `context`, `agents`, `decisions` |
+| Cursor | `.agents/skills/`, `.claude/skills/` | `.cursor/rules/`, `AGENTS.md` | `cursor`, `agents`, `decisions` |
+| Gemini CLI | `.agents/skills/` | `GEMINI.md`; `AGENTS.md` once its `context.fileName` setting lists it | `agents`, `decisions`, with that setting |
+| GitHub Copilot | `.agents/skills/`, `.claude/skills/` | `AGENTS.md`, `.github/copilot-instructions.md` | `agents`, `decisions` |
+| Claude apps (claude.ai, desktop) | a skill folder uploaded as a zip | — | none |
+
+The `git` hook reaches whoever commits, in any agent or none. The Claude apps can load a skill, but
+they have no checkout, no git and no CLI to run it against, so wikipoke does not work there. A skill
+is named as `/wikipoke-query` in Claude Code and Cursor and as `$wikipoke-query` in Codex, and every
+agent above also picks one from its description when the request matches.
+
 Then, in the repository:
 
 ```sh
@@ -491,7 +516,7 @@ person: the notice tells an agent that runs them to report the difference, not t
 a `managed by wikipoke` line. A file in their place that lacks that line is left alone, and the
 command says what to add by hand. In shared files (`.claude/settings.json`, `AGENTS.md`) wikipoke
 adds and removes only its own entry. `CLAUDE.md` gets one line, `@AGENTS.md`, because Claude Code
-reads `CLAUDE.md` and not `AGENTS.md`: the `agents` and `decisions` hooks add it, or create a
+reads `AGENTS.md` only where no `CLAUDE.md` exists, and some of its sessions not at all: the `agents` and `decisions` hooks add it, or create a
 `CLAUDE.md` holding only it, unless the file already imports `AGENTS.md` or is a link to it (only
 a `.claude/CLAUDE.md` gets `@../AGENTS.md`). Removing a hook leaves the line while `AGENTS.md`
 exists, since it is how Claude Code reads the project's own rules too, and takes it out once
