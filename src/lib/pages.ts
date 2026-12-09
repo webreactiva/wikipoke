@@ -106,11 +106,11 @@ export function run({ root, wikiDir }: CheckContext, files: string[], pages: Loa
 }
 
 /** Human report: each file, then one line per page. A file no page documents says so, and where to go. */
-export function report(results: FileHits[]): void {
+export function report(results: FileHits[], wiki: string): void {
   for (const { file, pages, ignored } of results) {
     console.log(color.bold(file));
     if (!pages.length) {
-      console.log(`  ${color.dim(ignored ? `no page documents it: ${IGNORE_FILE} keeps it out of the wiki` : `no page documents it -> wikipoke-ingest ${file}`)}`);
+      console.log(`  ${color.dim(ignored ? `no page documents it: ${wiki}/${IGNORE_FILE} keeps it out of the wiki` : `no page documents it -> wikipoke-ingest ${file}`)}`);
       continue;
     }
     const width = Math.max(...pages.map((p) => p.id.length));

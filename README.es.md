@@ -463,6 +463,13 @@ The code wiki documents src/billing/invoice.ts; a change here may leave these pa
 - wiki/components/billing.md (entity): What the billing module owns, from cart to invoice.
 ```
 
+También lee la terminal. Los agentes abren a menudo un fichero con `cat`, `sed -n` o `head`, y lo
+cambian con `sed -i`, `perl -pi`, `tee` o una redirección. Ante un comando de terminal, el hook
+saca los ficheros que esos comandos sencillos leen o cambian, y responde como si el agente hubiera
+usado la herramienta de ficheros. Solo lee lo que puede leer con seguridad: una variable, un glob o
+un programa que no conoce no dan respuesta, nunca una adivinada. Nunca ejecuta el comando, y uno
+que no sabe leer cuesta lo mismo que cualquier otra llamada, una quinta parte de segundo.
+
 Cada página se nombra una vez por sesión, y una decisión una vez más, la primera vez que el agente
 edita código que esa decisión restringe. Un fichero que no documenta ninguna página, una página
 `deprecated`, un CLI que no está y cualquier cosa que falle no producen nada: el hook se ejecuta
@@ -483,7 +490,9 @@ lado.
 
 Los ficheros del proyecto (`CONVENTIONS.md`, `.wikipokeignore`) se escriben una vez y nunca se
 sobrescriben; cuando `CONVENTIONS.md` difiere de la plantilla que trae un wikipoke más nuevo, `init`
-lo dice y nombra la plantilla, para que el proyecto se lleve lo que quiera. Los ficheros de wikipoke
+y `update` lo dicen, nombran la plantilla y cómo compararla, y dejan a la persona decidir qué se
+lleva: el aviso le dice al agente que los ejecuta que informe de la diferencia, no que sustituya el
+fichero. Los ficheros de wikipoke
 llevan una línea `managed by wikipoke`. Si en su lugar hay un fichero sin esa línea, se deja como
 está, y el comando dice qué añadir a mano. En los ficheros compartidos (`.claude/settings.json`,
 `AGENTS.md`) wikipoke solo añade y quita su propia entrada.

@@ -442,6 +442,13 @@ The code wiki documents src/billing/invoice.ts; a change here may leave these pa
 - wiki/components/billing.md (entity): What the billing module owns, from cart to invoice.
 ```
 
+It reads the shell too. Agents often open a file with `cat`, `sed -n` or `head`, and change one with
+`sed -i`, `perl -pi`, `tee` or a redirection. For a shell command, the hook picks out the files such
+plain commands read or change, and answers as if the agent had used the file tool. It reads only
+what it can read with confidence: a variable, a glob or an unknown program gives no answer, never a
+guessed one. It never runs the command, and a command it cannot read costs about as long as any
+other call, a fifth of a second.
+
 Each page is named once per session, and a decision once more, the first time the agent edits
 code it constrains. A file no page documents, a page that is `deprecated`, a missing CLI and
 anything that goes wrong all produce nothing: the hook runs before every file an agent opens, so
@@ -460,8 +467,9 @@ beside it.
 ## Files wikipoke manages
 
 Files owned by the project (`CONVENTIONS.md`, `.wikipokeignore`) are written once and never
-overwritten; when `CONVENTIONS.md` differs from the template a newer wikipoke ships, `init` says so
-and names the template, so the project can carry over what it wants. Files owned by wikipoke carry
+overwritten; when `CONVENTIONS.md` differs from the template a newer wikipoke ships, `init` and
+`update` say so, name the template and how to compare it, and leave what to carry over to the
+person: the notice tells an agent that runs them to report the difference, not to replace the file. Files owned by wikipoke carry
 a `managed by wikipoke` line. A file in their place that lacks that line is left alone, and the
 command says what to add by hand. In shared files (`.claude/settings.json`, `AGENTS.md`) wikipoke
 adds and removes only its own entry.

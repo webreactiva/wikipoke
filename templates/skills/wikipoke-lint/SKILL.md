@@ -44,7 +44,7 @@ It **proposes; it does not rewrite.** Reconciling with the code is
    those warnings and the coverage total together, and report the total as false while
    they stand, even when the log already calls them known debt. **An ignore list nobody has
    reviewed** does the same, more quietly — `wikipoke check coverage -v` ends with
-   how many files `.wikipokeignore` took out; when that number is large, or the
+   how many files `{{WIKI}}/.wikipokeignore` took out; when that number is large, or the
    repository's product is prose the generic `*.md` line swallowed, say so and
    propose the `!` lines that bring it back.
 

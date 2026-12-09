@@ -13,6 +13,7 @@ import { hookStatus } from "../src/lib/install.ts";
 import { DEFAULT_NEVER_SOURCES, neverMatchers, neverSourceHit, parseFrontmatter } from "../src/lib/lib.ts";
 import { DEEP_PASS_DAYS, deepPass, logProblems, yamlProblems } from "../src/lib/lint.ts";
 import { hookChoices } from "../src/lib/setup.ts";
+import { shellFiles } from "../src/lib/shell.ts";
 
 // The sources, not the build: Node strips the types as it runs them, so `npm test` needs no
 // `npm run build` first and the tests exercise exactly the file a contributor edits.
@@ -870,11 +871,11 @@ test("a `!` line in .wikipokeignore brings paths back, and coverage says how man
   const back = json<CoverageJson>(root, "check", "coverage", "--json");
   assert.equal(back.unclaimed.includes("prompts/agent.md"), true, "a ! line wins over the plain one above it");
   assert.equal(back.ignored.includes("prompts/agent.md"), false);
-  assert.match(wikipoke(root, "check", "coverage").out, /file\(s\) ignored by \.wikipokeignore/);
+  assert.match(wikipoke(root, "check", "coverage").out, /file\(s\) ignored by wiki\/\.wikipokeignore/);
 
   // Read through `tail`, the verbose list still tells an ignored path from an uncovered one.
   const verbose = wikipoke(root, "check", "coverage", "-v").out.trim().split("\n");
-  assert.match(verbose.at(-1) ?? "", /file\(s\) ignored by \.wikipokeignore$/);
+  assert.match(verbose.at(-1) ?? "", /file\(s\) ignored by wiki\/\.wikipokeignore$/);
   assert.ok(verbose.some((line) => /^ {4}ignored {2}README\.md$/.test(line)), verbose.join("\n"));
   assert.ok(!verbose.some((line) => /^ {4}README\.md$/.test(line)), "never bare, like an uncovered file");
 });
@@ -1334,6 +1335,9 @@ test("init says when the project's CONVENTIONS.md differs from the template, and
   writeFileSync(join(root, "wiki/CONVENTIONS.md"), "# our own schema\n");
   const out = wikipoke(root, "init").out;
   assert.match(out, /wiki\/CONVENTIONS\.md differs from the template this version ships/);
+  // Said so an agent running it does not take it as a to-do: twice one replaced the project's file.
+  assert.match(out, /the person's call/);
+  assert.match(out, /If you are an agent: tell the person what differs, and do not replace or rewrite the file yourself/);
   assert.equal(read(root, "wiki/CONVENTIONS.md"), "# our own schema\n");
 });
 
@@ -1644,6 +1648,8 @@ test("pages names the pages that claim or cite a file, decisions first, and whet
   assert.match(wikipoke(root, "pages", "lib/util.js").out, /no page documents it -> wikipoke-ingest lib\/util\.js/);
   put(root, "wiki/.wikipokeignore", "docs/**\n");
   assert.equal(json<PagesJson[]>(root, "pages", "docs/guide.md", "--json")[0]?.ignored, true);
+  // The ignore list is named by its path: an agent told only ".wikipokeignore" looks at the root.
+  assert.match(wikipoke(root, "pages", "docs/guide.md").out, /wiki\/\.wikipokeignore keeps it out of the wiki/);
   // Nothing to look up is a usage error, and so is a path outside the repository.
   assert.equal(wikipoke(root, "pages").code, 2);
   assert.match(wikipoke(root, "pages", "../elsewhere.js").out, /not code in this repository/);
@@ -1674,13 +1680,60 @@ test("the context hook names a file's pages once per session, and its decisions 
   assert.doesNotMatch(edit, /components\/billing/, "only the decision comes back, the moment the code it constrains changes");
   assert.equal(call("Edit", "src/billing/invoice.js"), "");
 
-  // Silent for anything that is not a file tool, a file no page documents, a page itself, or bad input.
+  // Silent for a shell call with no command, a file no page documents, a page itself, or bad input.
   assert.equal(call("Bash", "src/billing/invoice.js"), "");
   assert.equal(call("Read", "README.md"), "");
   assert.equal(call("Read", "wiki/components/billing.md"), "");
   const garbage = spawnSync(process.execPath, [cli, "pages", "--hook"], { cwd: root, encoding: "utf8", input: "not json" });
   assert.equal(garbage.status, 0);
   assert.equal(garbage.stdout, "");
+});
+
+test("the context hook reads plain shell commands: what they read gets the pages, what they change gets the decisions", () => {
+  const root = repo();
+  seed(root);
+  page(root, "decisions/round-per-total.md", { type: "decision", sources: ["src/billing/invoice.js"] });
+  git(root, "add", "-A");
+  git(root, "commit", "-qm", "decision");
+  const session = `shell-${process.pid}-${Date.now()}`;
+  const shell = (command: string, cwd = root): string =>
+    spawnSync(process.execPath, [cli, "pages", "--hook"], {
+      cwd: root,
+      encoding: "utf8",
+      input: JSON.stringify({ session_id: session, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, cwd }),
+    }).stdout;
+  const context = (out: string): string => (JSON.parse(out) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext;
+
+  // A read through `sed -n`, from a subdirectory: the path resolves against the command's cwd.
+  const read = context(shell("sed -n 1,20p invoice.js | head -5", join(root, "src/billing")));
+  assert.match(read, /The code wiki documents src\/billing\/invoice\.js\./);
+  assert.match(read, /components\/billing/);
+  // An edit in place: the decision comes back, the pages already named do not.
+  const edit = context(shell("sed -i 's/round/floor/' src/billing/invoice.js"));
+  assert.match(edit, /src\/billing\/invoice\.js is constrained by a decision/);
+  assert.doesNotMatch(edit, /components\/billing/);
+  // Nothing it can read with confidence, and nothing documented, say nothing.
+  assert.equal(shell("cat src/billing/*.js"), "");
+  assert.equal(shell("npm test && git status"), "");
+  assert.equal(shell("cat README.md"), "");
+});
+
+test("shellFiles picks out what a plain command reads or changes, and nothing it would have to guess", () => {
+  const files = (command: string): string[] => shellFiles(command).map(({ path, edit }) => `${edit ? "edit" : "read"} ${path}`);
+  assert.deepEqual(files("cat src/a.js"), ["read src/a.js"]);
+  assert.deepEqual(files("sed -n 20,40p lib/p.js && echo -- && sed -n 1,9p lib/p.js"), ["read lib/p.js"]);
+  assert.deepEqual(files("head -n 30 src/x.ts | grep foo"), ["read src/x.ts"]);
+  assert.deepEqual(files('sed -i "s/a/b/" src/a.js src/b.js'), ["edit src/a.js", "edit src/b.js"]);
+  assert.deepEqual(files("sed -e s/a/b/ src/a.js"), ["read src/a.js"]);
+  assert.deepEqual(files('perl -pi -e "s/x/y/" src/c.js'), ["edit src/c.js"]);
+  assert.deepEqual(files("perl tool.pl src/c.js"), [], "a script perl runs is code, not a file it reads");
+  assert.deepEqual(files("echo hi | tee -a src/log.txt"), ["edit src/log.txt"]);
+  assert.deepEqual(files("sed s/a/b/ src/in.js > src/out.js 2>&1"), ["read src/in.js", "edit src/out.js"]);
+  assert.deepEqual(files("cat > src/new.js <<'EOF'\ncat src/inside.js\nEOF\ncat src/after.js"), ["edit src/new.js", "read src/after.js"]);
+  assert.deepEqual(files("FOO=1 cat src/env.js"), ["read src/env.js"]);
+  assert.deepEqual(files("node build.js > /dev/null"), []);
+  for (const unread of ["cat src/*.js", 'cat "$FILE"', "cat ~/x.js", "git status && ls", "grep -rn foo src", "cat 'unbalanced"])
+    assert.deepEqual(files(unread), [], unread);
 });
 
 test("hooks add context wires Claude Code before its file tools, and OpenCode only where it is used", () => {
@@ -1690,7 +1743,7 @@ test("hooks add context wires Claude Code before its file tools, and OpenCode on
   const settings = JSON.parse(read(root, ".claude/settings.json"));
   assert.deepEqual(settings.permissions, { allow: ["Bash(ls)"] });
   assert.equal(settings.hooks.SessionStart.length, 1);
-  assert.equal(settings.hooks.PreToolUse[0].matcher, "^(Read|Edit|MultiEdit|Write|NotebookEdit)$");
+  assert.equal(settings.hooks.PreToolUse[0].matcher, "^(Read|Edit|MultiEdit|Write|NotebookEdit|Bash)$");
   assert.equal(settings.hooks.PreToolUse[0].hooks[0].command, 'sh "$CLAUDE_PROJECT_DIR/wiki/.wikipoke-hook.sh" context');
   assert.ok(!existsSync(join(root, ".opencode/plugin/wikipoke-context.js")), "no OpenCode here");
   assert.match(wikipoke(root, "hooks").out, /claude .* installed\n[\s\S]*context .* installed/);

@@ -80,8 +80,8 @@ const runsNotifier = (text: string, wiki: string): boolean =>
 /** The context hook's command: the same script, in the mode that names a file's pages. */
 const contextCommand = (wiki: string): string => `${notify(wiki)} context`;
 const CONTEXT_PLUGIN = ".opencode/plugin/wikipoke-context.js";
-/** Claude Code's file tools, by name: anchored, so a tool whose name merely starts with Read is left alone. */
-const CONTEXT_TOOLS = "^(Read|Edit|MultiEdit|Write|NotebookEdit)$";
+/** Claude Code's file tools and its shell, by name: anchored, so a tool whose name merely starts with Read is left alone. */
+const CONTEXT_TOOLS = "^(Read|Edit|MultiEdit|Write|NotebookEdit|Bash)$";
 /** The two entries wikipoke keeps in `.claude/settings.json`, each under its own event. */
 const CLAUDE_ENTRIES = {
   claude: {
@@ -255,8 +255,12 @@ export function init(root: string, { dir }: InitOptions = {}): Report {
   const conventions = join(root, wiki, "CONVENTIONS.md");
   if (out.kept.includes(relative(root, conventions)) && read(conventions) !== template("CONVENTIONS.md", wiki))
     out.manual.push(
-      `${relative(root, conventions)} differs from the template this version ships, ${join(templates, "CONVENTIONS.md")} ` +
-        `({{WIKI}} stands for ${wiki}). It is the project's and was kept: carry over what you want from the template.` +
+      // Worded for the agent that runs `update` as much as for a person: twice an agent read "carry
+      // over what you want" as a to-do and replaced the project's file with the template.
+      `${relative(root, conventions)} differs from the template this version ships. It is the project's file and was ` +
+        `kept on purpose; what to carry over from the template is the person's call. To compare: ` +
+        `diff <(sed 's/{{WIKI}}/${wiki}/g' ${join(templates, "CONVENTIONS.md")}) ${relative(root, conventions)}. ` +
+        `If you are an agent: tell the person what differs, and do not replace or rewrite the file yourself.` +
         // The one change the skills depend on: they now write the log newest first, one heading per day.
         (read(conventions)?.startsWith("---")
           ? ""
