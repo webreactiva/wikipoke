@@ -24,6 +24,8 @@
   not after.
 - A pull request body follows `.github/pull_request_template.md`, including when it is opened
   with `gh pr create --body-file`, which skips the template.
+- One issue, one branch, one pull request. To review several at once, merge their branches into a
+  throwaway branch only to test them together: it is never merged and holds no changes of its own.
 
 <!-- wikipoke:start · managed by wikipoke: `wikipoke hooks remove agents` takes this block out -->
 ## Code wiki

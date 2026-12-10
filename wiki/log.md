@@ -2,6 +2,9 @@
 
 ## 2026-12-10
 
+* **wikipoke-ingest**: reconciled the `AGENTS.md` rule of one pull request per issue. It changes no
+  claim; decisions/cli-read-only and decisions/okf-keys-unprefixed, which cite `AGENTS.md`,
+  re-verified.
 * **maintenance**: the `generated:` and `verified:` actors that named a model now name the harness
   and its version, `claude-code/2.1` (#69), on 13 pages. Times, claims and sources unchanged.
 * **wikipoke-ingest**: reconciled `62459c7`, which names Cursor as Grok Build in the README, the
