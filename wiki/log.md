@@ -2,6 +2,9 @@
 
 ## 2026-12-10
 
+* **wikipoke-ingest**: reconciled `ee0add6` (#76): `fromRoot()` resolves linked folders before it
+  places a file in the repository, so a path named through a link (macOS's `/var`) gets its pages.
+  - components/pages.md: the new claim, and its `src/lib/pages.ts` citations re-pointed.
 * **wikipoke-ingest**: reconciled the `CONVENTIONS.md` actor rule (#72): not knowing its model, an
   agent writes the harness and its version, never the harness alone. Line numbers unchanged; no
   claim affected. Re-verified: concepts/schema-lives-in-the-wiki, concepts/skills-as-product,
