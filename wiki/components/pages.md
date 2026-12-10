@@ -6,15 +6,15 @@ sources:
   - src/lib/pages.ts
   - src/lib/context.ts
   - src/lib/shell.ts
-synced: 82d6377
-sources_key: 2aea46f2154b
+synced: ee0add6
+sources_key: bc0cc8c955ef
 related:
   - ./cli.md
   - ./checks.md
   - ./hooks.md
   - ../concepts/two-axes-of-staleness.md
   - ../decisions/notify-never-write.md
-generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
+generated: { by: claude-code/2.1, at: 2026-12-10T09:46:44Z }
 ---
 
 `sources:` has always been an inverted index: drift reads it from a page to its files. Since
@@ -27,23 +27,28 @@ code was widened in the same commit to "a check or a lookup that is deterministi
 ## Two ways a page documents a file
 
 A page counts when its `sources:` claim the file, or when its body cites lines of it, and the
-answer says which (`via`, `src/lib/pages.ts:21`), with the cited lines once each, in order
-(`src/lib/pages.ts:81`). Citations count because a page often explains a file it does not own:
+answer says which (`via`, `src/lib/pages.ts:22`), with the cited lines once each, in order
+(`src/lib/pages.ts:99`). Citations count because a page often explains a file it does not own:
 this page cites `src/lib/drift.ts`, which [the checks](./checks.md) claim, and a reader about to
 change `judge()` wants both.
 
 The order is the point of the command. Decisions in force come first, every other page after them,
-and deprecated decisions last (`src/lib/pages.ts:101`): a decision is the page that says what not to
+and deprecated decisions last (`src/lib/pages.ts:119`): a decision is the page that says what not to
 undo, and a reversed one constrains nothing. A file no page documents is not an empty answer. When
 `wiki/.wikipokeignore` keeps it out of the wiki, the answer says so, naming the ignore file by its
 path from the root, since `d4116d3` (it said `.wikipokeignore` before, which reads as a file at the
 root; `report()` now takes the wiki's name for that). Otherwise it points at
-`wikipoke-ingest <file>` (`src/lib/pages.ts:112`). Git is asked for the ignored files only when some
-file has no page, and once for all of them (`src/lib/pages.ts:104`).
+`wikipoke-ingest <file>` (`src/lib/pages.ts:130`). Git is asked for the ignored files only when some
+file has no page, and once for all of them (`src/lib/pages.ts:122`).
 
 Paths are taken as someone types them and made relative to the repository root. A path outside the
 repository, or inside the wiki, has no answer, because a page is not code a page documents
-(`src/lib/pages.ts:46`); the CLI turns that into exit 2.
+(`src/lib/pages.ts:47`); the CLI turns that into exit 2. Since `ee0add6` the folders on both sides
+are resolved through their links first (`src/lib/pages.ts:61`), because git reports the root by its
+real path and an agent names a file as it sees it: on macOS, where `/var` is a link to
+`/private/var`, every file of a repository there read as outside it, and the context hook said
+nothing. The file's own name is kept, and a folder not made yet resolves through its parent, so a
+file a tool is about to create still has an answer.
 
 ## The same verdict as drift
 
@@ -55,7 +60,7 @@ when a squash took it away, exactly as described in
 [the two axes of staleness](../concepts/two-axes-of-staleness.md). Drift and `pages` both call it, so
 they cannot disagree about a page. `judging()` (`src/lib/drift.ts:202`) is the working-tree version
 of what it needs, each git call made at most once per run; `pages` asks it lazily, only for pages
-that match a file, and once per page however many files it documents (`src/lib/pages.ts:62`).
+that match a file, and once per page however many files it documents (`src/lib/pages.ts:80`).
 
 ## The context hook's answer
 
