@@ -11,7 +11,7 @@ synced: 82d6377
 verified: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 sources_key: 2d47504e8334
 reversible: false
-generated: { by: claude-code/claude-opus-5-5, at: 2026-10-16T07:28:36Z }
+generated: { by: claude-code/2.1, at: 2026-10-16T07:28:36Z }
 related:
   - ./content-key.md
   - ../components/checks.md

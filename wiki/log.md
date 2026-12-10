@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+* **maintenance**: the `generated:` and `verified:` actors that named a model now name the harness
+  and its version, `claude-code/2.1` (#69), on 13 pages. Times, claims and sources unchanged.
 * **wikipoke-ingest**: reconciled `62459c7`, which names Cursor as Grok Build in the README, the
   `CONVENTIONS.md` hook table and `wikipoke-agents`. The wording changed, no claim did: the hook is
   still `cursor` and the rule still lives in `.cursor/rules/`. Re-verified, sources unchanged in

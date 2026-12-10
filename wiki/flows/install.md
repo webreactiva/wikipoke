@@ -9,7 +9,7 @@ sources:
 synced: 82d6377
 generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 sources_key: 0df80d6a142a
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+verified: { by: claude-code/2.1, at: 2026-12-07T23:49:59Z }
 trigger: wikipoke init, update, hooks add|remove, uninstall
 related:
   - ../components/install.md
