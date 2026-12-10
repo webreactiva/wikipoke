@@ -56,6 +56,16 @@ function wikipoke(root: string, ...args: string[]): { code: number | null; out: 
   return { code: res.status, out: res.stdout + res.stderr };
 }
 
+/**
+ * A PATH with node and the system tools but no wikipoke. Node gets a folder of its own: nvm keeps
+ * every global package's binary beside it, a global or linked wikipoke included.
+ */
+function noCliPath(): string {
+  const bin = mkdtempSync(join(tmpdir(), "wikipoke-bin-"));
+  symlinkSync(process.execPath, join(bin, "node"));
+  return [bin, "/usr/bin", "/bin"].join(":");
+}
+
 interface PageOptions {
   type?: string;
   sources?: string[];
@@ -208,11 +218,8 @@ test("the notifier says when it finds no CLI, and runs wikipoke from source in w
   const root = repo();
   seed(root);
   wikipoke(root, "hooks", "add", "git");
-  // No global wikipoke and no node_modules: only the tools the notifier itself needs. Node gets a
-  // folder of its own, since nvm keeps every global package's binary beside it.
-  const bin = mkdtempSync(join(tmpdir(), "wikipoke-bin-"));
-  symlinkSync(process.execPath, join(bin, "node"));
-  const env = { ...process.env, PATH: [bin, "/usr/bin", "/bin"].join(":") };
+  // No global wikipoke and no node_modules: only the tools the notifier itself needs.
+  const env = { ...process.env, PATH: noCliPath() };
   const notify = (): string => execFileSync("sh", ["wiki/.wikipoke-hook.sh"], { cwd: root, env, encoding: "utf8" });
   assert.match(notify(), /the CLI is not installed here, so the wiki goes unchecked/);
 
@@ -1855,7 +1862,7 @@ test("hooks add context wires Claude Code before its file tools, and OpenCode on
     cwd: root,
     encoding: "utf8",
     input: JSON.stringify({ tool_name: "Read", tool_input: { file_path: join(root, "src/billing/tax.js") } }),
-    env: { ...process.env, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(":") },
+    env: { ...process.env, PATH: noCliPath() },
   });
   assert.equal(answer, "", "with no CLI to find, context mode says nothing at all");
 
