@@ -6,8 +6,8 @@ sources:
   - AGENTS.md
   - templates/CONVENTIONS.md
   - src/lib/lint.ts
-synced: 0c8c9b0
-sources_key: 824474000623
+synced: a9d5fb9
+sources_key: 9c38d69489cc
 decided_by: person
 reversible: true
 related:
