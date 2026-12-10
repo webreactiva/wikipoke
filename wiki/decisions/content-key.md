@@ -8,9 +8,9 @@ sources:
   - src/lib/lint.ts
   - src/bin/wikipoke.ts
   - templates/CONVENTIONS.md
-synced: 82d6377
-verified: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
-sources_key: 9634848bc97e
+synced: 62459c7
+verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
+sources_key: 59c1294ea033
 reversible: false
 generated: { by: claude-code/claude-opus-5-5, at: 2026-10-16T07:28:36Z }
 related:

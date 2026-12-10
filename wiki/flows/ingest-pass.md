@@ -5,9 +5,9 @@ responsibility: The loop a person and an agent run to seed, reconcile or extend 
 sources:
   - templates/skills/wikipoke-ingest/SKILL.md
   - templates/CONVENTIONS.md
-synced: 82d6377
-verified: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
-sources_key: a6c55e90b211
+synced: 62459c7
+verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
+sources_key: a62734384826
 generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 trigger: a person launching /wikipoke-ingest, often after the notifier said the wiki is behind
 related:

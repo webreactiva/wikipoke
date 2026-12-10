@@ -8,9 +8,9 @@ sources:
   - src/lib/install.ts
   - src/lib/lint.ts
   - src/lib/lib.ts
-synced: 82d6377
-verified: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
-sources_key: 65e6a49a7703
+synced: 62459c7
+verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
+sources_key: 4ff681b706a0
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 related:
   - ../components/skills.md

@@ -1,5 +1,14 @@
 # Log
 
+## 2026-12-10
+
+* **wikipoke-ingest**: reconciled `62459c7`, which names Cursor as Grok Build in the README, the
+  `CONVENTIONS.md` hook table and `wikipoke-agents`. The wording changed, no claim did: the hook is
+  still `cursor` and the rule still lives in `.cursor/rules/`. Re-verified, sources unchanged in
+  substance: components/skills, concepts/schema-lives-in-the-wiki, concepts/skills-as-product,
+  concepts/two-axes-of-staleness, decisions/capture-decisions, decisions/content-key,
+  decisions/okf-keys-unprefixed, decisions/size-budgets, flows/ingest-pass.
+
 ## 2026-12-09
 
 * **wikipoke-ingest**: reconciled 8 commits since `82a8a21`; six touched code or templates:

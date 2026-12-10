@@ -9,9 +9,10 @@ sources:
   - templates/skills/wikipoke-agents/SKILL.md
   - templates/skills/wikipoke-implement/SKILL.md
   - templates/skills/wikipoke-decision/SKILL.md
-synced: 82d6377
-sources_key: a6618c6ef2ca
+synced: 62459c7
+sources_key: 4868ed70c335
 generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
+verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
 related:
   - ../concepts/skills-as-product.md
   - ../flows/ingest-pass.md

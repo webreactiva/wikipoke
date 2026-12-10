@@ -6,8 +6,8 @@ sources:
   - src/lib/lib.ts
   - src/lib/lint.ts
   - templates/CONVENTIONS.md
-synced: 82d6377
-sources_key: 4d66cc685ae2
+synced: 62459c7
+sources_key: a90e3e29ae60
 decided_by: person
 reversible: true
 related:
@@ -15,6 +15,7 @@ related:
   - ../components/lib.md
   - ../concepts/coverage-as-debt.md
 generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
+verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
 ---
 
 The wiki exists to save tokens: an agent with no memory should find what it needs in a few reads.
