@@ -1,6 +1,6 @@
 # A version tag publishes that exact commit to npm and creates its GitHub release, in one run, so
-# the tag, the package and the release can never disagree. The one human step is
-# `npm version patch|minor` and `git push --follow-tags`.
+# the tag, the package and the release can never disagree. The steps around it (the version bump
+# through a pull request, the tag, the notes) are the project's `release` skill.
 name: Release
 
 on:
