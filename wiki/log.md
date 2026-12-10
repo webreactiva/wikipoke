@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+* **wikipoke-ingest**: reconciled the `AGENTS.md` rule of one pull request per issue. It changes no
+  claim; decisions/cli-read-only, which cites `AGENTS.md`, re-verified.
 * **wikipoke-ingest**: reconciled `62459c7`, which names Cursor as Grok Build in the README, the
   `CONVENTIONS.md` hook table and `wikipoke-agents`. The wording changed, no claim did: the hook is
   still `cursor` and the rule still lives in `.cursor/rules/`. Re-verified, sources unchanged in
