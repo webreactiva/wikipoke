@@ -5,7 +5,8 @@
 // or whose body cites it, with each page's `responsibility` and whether the code has moved past
 // it. A person asks it before touching a file; an agent asks it through the `context` hook, which
 // puts the answer in front of the agent the moment it opens or edits that file.
-import { isAbsolute, posix, relative, resolve, sep } from "node:path";
+import { realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 
 import { judge, judging } from "./drift.ts";
 import type { CheckContext, LoadedPage } from "./lib.ts";
@@ -44,12 +45,29 @@ export interface FileHits {
  * for one inside the wiki: a page is not code any page documents.
  */
 export function fromRoot(root: string, wikiDir: string, path: string, cwd = process.cwd()): string | null {
-  const abs = isAbsolute(path) ? path : resolve(cwd, path);
-  const rel = relative(root, abs);
+  const abs = real(isAbsolute(path) ? path : resolve(cwd, path));
+  const rel = relative(real(root), abs);
   if (!rel || rel.startsWith("..") || isAbsolute(rel)) return null;
-  const inWiki = relative(wikiDir, abs);
+  const inWiki = relative(real(wikiDir), abs);
   if (!inWiki.startsWith("..") && !isAbsolute(inWiki)) return null;
   return rel.split(sep).join(posix.sep);
+}
+
+/**
+ * A path with the links in its folders resolved, as git reports the root: an agent may name a file
+ * through a link (macOS's /var is /private/var). The name itself is kept, and a folder not made yet
+ * resolves through its parent, for a file a tool is about to create.
+ */
+function real(path: string): string {
+  const dir = dirname(path);
+  if (dir === path) return path;
+  let folder: string;
+  try {
+    folder = realpathSync(dir);
+  } catch {
+    folder = real(dir);
+  }
+  return join(folder, basename(path));
 }
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
