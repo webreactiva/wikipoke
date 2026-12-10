@@ -202,8 +202,8 @@ tabs. wikipoke reads a quoted value the same, and `wikipoke check lint` warns ab
   the Open Knowledge Format's trust keys, written as one `{ by: <actor>, at: <time> }` map on one
   line, with no quotes, because a YAML reader takes it as a map; wikipoke keeps it as text and
   `wikipoke check lint` checks its shape. The actor is `<harness>/<model>` for an agent
-  (`claude-code/claude-opus-5-5`, `opencode/glm-5.3-flash`; the harness alone when you do not
-  know your model), or `human:<id>` for a person. The time is ISO 8601 with its offset:
+  (`claude-code/claude-opus-5-5`, `opencode/glm-5.3-flash`; not knowing the model, the harness and
+  its version: `claude-code/2.1`), or `human:<id>` for a person. The time is ISO 8601 with its offset:
   `date -u +%Y-%m-%dT%H:%M:%SZ`. Each pass replaces the map it writes; git keeps the earlier ones.
   A verification counts only while it is not older than `generated:` (OKF v0.3): a pass that
   rewrites claims after someone confirmed them leaves `verified:` as history, and the page reads

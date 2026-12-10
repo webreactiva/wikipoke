@@ -5,13 +5,13 @@ responsibility: Why CONVENTIONS.md, a file the project owns and edits, is the au
 sources:
   - templates/CONVENTIONS.md
   - src/lib/lib.ts
-synced: 62459c7
-sources_key: 59c5b9ba9dda
+synced: 0c8c9b0
+sources_key: ddafaee9fd1b
 generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 related:
   - ./file-ownership.md
   - ../components/checks.md
-verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
+verified: { by: claude-code/2.1, at: 2026-12-10T01:15:14Z }
 ---
 
 `wiki/CONVENTIONS.md` is copied in once and then belongs to the project. It states the page types,

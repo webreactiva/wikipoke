@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+* **wikipoke-ingest**: reconciled the `CONVENTIONS.md` actor rule (#72): not knowing its model, an
+  agent writes the harness and its version, never the harness alone. Line numbers unchanged; no
+  claim affected. Re-verified: concepts/schema-lives-in-the-wiki, concepts/skills-as-product,
+  concepts/two-axes-of-staleness, decisions/capture-decisions, decisions/content-key,
+  decisions/okf-keys-unprefixed, decisions/size-budgets, flows/ingest-pass.
 * **wikipoke-ingest**: reconciled the `AGENTS.md` rule of one pull request per issue. It changes no
   claim; decisions/cli-read-only and decisions/okf-keys-unprefixed, which cite `AGENTS.md`,
   re-verified.
