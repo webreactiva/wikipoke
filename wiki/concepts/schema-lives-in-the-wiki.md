@@ -5,13 +5,13 @@ responsibility: Why CONVENTIONS.md, a file the project owns and edits, is the au
 sources:
   - templates/CONVENTIONS.md
   - src/lib/lib.ts
-synced: b8a1e63
-sources_key: 5fc96ece88e0
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+synced: 62459c7
+sources_key: 59c5b9ba9dda
+generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 related:
   - ./file-ownership.md
   - ../components/checks.md
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
 ---
 
 `wiki/CONVENTIONS.md` is copied in once and then belongs to the project. It states the page types,
@@ -21,7 +21,7 @@ question of authority outright: when the skills or the checks disagree with it, 
 
 That is not only a documentation convention — one part of it is wired up. `pageTypes()` reads the
 valid `type:` values out of the first column of the page-types table in `CONVENTIONS.md`
-(`src/lib/lib.ts:485`), falling back to the defaults only when the file or the table is missing. A
+(`src/lib/lib.ts:520`), falling back to the defaults only when the file or the table is missing. A
 project adds a page type by adding a table row to a file it owns; nothing is recompiled and nothing
 is configured. Retiring a type is deleting the row, after which lint reports every page still
 carrying it.
@@ -35,7 +35,7 @@ entry names, lint asks for such a type's missing page, and query picks the type 
 to file.
 
 Two more sections are read the same way. Since `072403d` lint takes the files it warns about as
-sources from the "Never a source" list (`src/lib/lib.ts:533`): lock files by default, plus whatever
+sources from the "Never a source" list (`src/lib/lib.ts:568`): lock files by default, plus whatever
 the project adds, and an empty list switches the warning off. And since `e52be54` the
 "Decisions worth recording" section is the bar for which decisions agents capture while they
 implement and ingest turns into pages; no code reads it, the `decisions` hook, `wikipoke-implement`
@@ -50,7 +50,7 @@ the decision pages follow — `decided_by:` only when known first hand, `planned
 code has yet to follow, `status: deprecated` once another decision reverses it and the code
 complies, and since `b8a1e63` `superseded_by:` beside it, naming the decision in force — every key
 of it prose, and every key of it owned by this file. The last two are OKF's own keys, and lint
-checks only that they keep OKF's values (`src/lib/lint.ts:134`).
+checks only that they keep OKF's values (`src/lib/lint.ts:148`).
 
 Since `52980e2` the file also opens with a two-line frontmatter, `type: schema`, so the wiki reads
 as an Open Knowledge Format bundle; lint warns when it is missing, and `init` names it first among
@@ -66,16 +66,16 @@ its offset, and the four cases that decide which of the two a pass writes. Since
 OKF v0.3's rule that a verification counts only while it is not older than `generated:`
 (`templates/CONVENTIONS.md:208`), so a pass that rewrites claims leaves an earlier `verified:` as
 history rather than as a finding to fix. The skills repeat the
-rule instead of re-deriving it (`templates/skills/wikipoke-ingest/SKILL.md:38`), and the only code
-it got is lint checking the map's shape (`src/lib/lint.ts:350`) — a strict YAML reader must see a
+rule instead of re-deriving it (`templates/skills/wikipoke-ingest/SKILL.md:39`), and the only code
+it got is lint checking the map's shape (`src/lib/lint.ts:389`) — a strict YAML reader must see a
 map there too, so prose owns the meaning and the code owns only the shape.
 
 The key `sources_key:` joined the template in `942d6a6`, with the drift change that judges a page
 once its commit is gone. Its meaning is prose, under "The one template" in this file: the hash its
 sources had at the pass, re-stamped with `synced:`, and taken from `wikipoke key`, never typed. The
-code owns only its shape. `KEY_SHAPE` (`src/lib/lib.ts:194`) is what lint checks it against
-(`src/lib/lint.ts:145`), and a key of any other shape is a warning. `REQUIRED_KEYS` leaves the key
-out on purpose (`src/lib/lib.ts:180`): a wiki written before it must keep passing, and a page without
+code owns only its shape. `KEY_SHAPE` (`src/lib/lib.ts:229`) is what lint checks it against
+(`src/lib/lint.ts:159`), and a key of any other shape is a warning. `REQUIRED_KEYS` leaves the key
+out on purpose (`src/lib/lib.ts:215`): a wiki written before it must keep passing, and a page without
 one is checked the old way.
 
 The rest of the schema — the five required keys, the two `confidence:` values — is still constants
@@ -90,8 +90,15 @@ without a wikipoke release, and without the tool having to anticipate what any p
 The writing rules are where a measured failure goes. One page explained two cases in one
 paragraph, and agents answering from it merged them in four of six runs; `34f14a3` added "one case,
 one sentence, with its outcome" to the template, and the same page rewritten that way was read
-right six times out of six.
+right six times out of six. `8047151` added the rule that follows from the same reading habit: a
+fact lives on one page, the one whose `sources:` hold its code, and every other page links to it,
+because a reconcile rewrites only the page whose sources moved and leaves a second copy saying the
+old thing. The deep lint pass looks for it ([the skills](../components/skills.md)). The size budgets
+of `5f746ab` are schema too: `CONVENTIONS.md` says what they are for and that they are off unless a
+project sets them ([the decision](../decisions/size-budgets.md)).
 
 The price is that a new wikipoke cannot hand the file its new rules. Since `87d9fd0` it at least
-says so: `init` names the template when the project's copy differs from it, and the project decides
-what to carry over. This repository's own copy had fallen behind three times before that.
+says so: `init` reports when the project's copy differs from the template, and the project decides
+what to carry over. Since `d4116d3` the report says in so many words that the decision is the
+person's and an agent must not replace the file, after agents twice took "carry over what you want"
+as an instruction to do it ([the installer](../components/install.md)). This repository's own copy had fallen behind three times before that.

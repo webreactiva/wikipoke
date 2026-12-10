@@ -4,9 +4,9 @@ type: entity
 responsibility: How `src/bin/wikipoke.ts` dispatches the eight commands and what each exit code means.
 sources:
   - src/bin/wikipoke.ts
-synced: b8a1e63
-sources_key: 0bd903c7fb90
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+synced: 82d6377
+sources_key: 620d0d96662b
+generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 related:
   - ../architecture.md
   - ../flows/check.md
@@ -31,7 +31,7 @@ cite each one ([the lookup](./pages.md)). Its branch has two faces (`src/bin/wik
 files named, it refuses one outside the repository or inside the wiki with exit 2 and prints the
 answer. With `--hook` it reads an agent's tool call on stdin and prints the context hook's answer or
 nothing, and every error is swallowed there (`src/bin/wikipoke.ts:344`): it runs before every file an
-agent opens, so a failure would be a broken agent session, not a finding. There were four until `12ff4b8` added
+agent opens and, since `d4116d3`, every shell command it runs, so a failure would be a broken agent session, not a finding. There were four until `12ff4b8` added
 `atlas`, whose branch only validates `--port` and `--out` and hands off to
 [the atlas](./atlas.md) (`src/bin/wikipoke.ts:277`); it never returns while serving, so it sits
 before the `check` guard rather than inside it.
@@ -89,7 +89,7 @@ about is the ref's, not this checkout's. Since `35f9c8a` it also names the decis
 waiting in the inbox (`pending`, and `{"seeded": false, "pending": n}` in `--json`): an agent may
 implement with the `decisions` hook on before anyone seeds, and the seed is what drains them. And a
 check named explicitly still runs, because seeding reads `coverage` to decide what to put in
-`.wikipokeignore`.
+`wiki/.wikipokeignore`.
 
 Pending notes count as one drift finding (`src/bin/wikipoke.ts:428`), so `--strict` fails on them
 and a plain run does not; CI never sees them, because the inbox is not committed

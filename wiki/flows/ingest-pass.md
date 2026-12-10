@@ -5,10 +5,10 @@ responsibility: The loop a person and an agent run to seed, reconcile or extend 
 sources:
   - templates/skills/wikipoke-ingest/SKILL.md
   - templates/CONVENTIONS.md
-synced: b8a1e63
-verified: { by: claude-code/claude-opus-5-5, at: 2026-10-24T18:03:31Z }
-sources_key: d7bc37ed1522
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+synced: 62459c7
+verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
+sources_key: a62734384826
+generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 trigger: a person launching /wikipoke-ingest, often after the notifier said the wiki is behind
 related:
   - ../architecture.md
@@ -29,6 +29,7 @@ person: /wikipoke-ingest [<path> | <topic> | all]
    │                                                    a path: coverage -v → pick ONE cluster
    │                                                    a topic: its entry point or its history
    │                                                    all: every cluster, one pass each
+   │                                                    a path of documents: ADOPT → map → yes → pages
    └─ no ── .wikipoke-state.json exists?
               ├─ no  ─► A · SEED        survey → ignore list → architecture.md → avenues
               └─ yes ─► B · RECONCILE   drift --json → read each stale page's own diff
@@ -70,7 +71,7 @@ than the gap it closed, and coverage will list exactly what was left as
 `architecture.md` is written *from the survey*, before any source file is read, and corrected later
 as the other pages teach the agent more. Since `ecc7b09` the avenues include any type the project
 added: what such a page holds comes from its entry under "Where each type comes from" in
-`CONVENTIONS.md` (`templates/skills/wikipoke-ingest/SKILL.md:166`) — the skill's own table is only
+`CONVENTIONS.md` (`templates/skills/wikipoke-ingest/SKILL.md:171`) — the skill's own table is only
 the fallback for a copy installed before the section, and a type neither the section nor the table
 answers is written as no page at all, said in the report. Anything reconstructed rather than read is marked
 `confidence: inferred`, and since `aafa306` it carries no `path:line` either: a seed on a real
@@ -79,7 +80,7 @@ unrelated code and passed every check. Only a file opened in the pass may be cit
 opened in the pass goes in `sources:` (`3eb714c`): a file merely named belongs to the backlog, and
 claiming it takes it off the list the next pass reads.
 
-Seeding also tailors `.wikipokeignore` in both directions, which is the step most easily done
+Seeding also tailors `wiki/.wikipokeignore` in both directions, which is the step most easily done
 half-way. The starting list ignores `*.md`, and in a repository whose product is prose — prompts,
 skills, agent instructions, a spec — that hides exactly what should be documented; a `!` line
 brings it back. This wiki is the case in point: the `SKILL.md` files and `CONVENTIONS.md` under
@@ -114,7 +115,7 @@ way. Both are re-pointed before the re-stamp, though since `4943a76` the order i
 keeps them honest: each citation is dated by the commit that wrote it, so a re-stamp cannot hide a
 skipped one and a re-pointed one is never moved twice. Since `7526c5e` the re-stamp also names its
 kind: `generated:` on a page whose claims the diff forced to be rewritten, `verified:` on one that
-was still true (`templates/skills/wikipoke-ingest/SKILL.md:268`). Since `942d6a6` the re-stamp
+was still true (`templates/skills/wikipoke-ingest/SKILL.md:273`). Since `942d6a6` the re-stamp
 also copies `wikipoke key` into `sources_key:`, so the pair moves together.
 
 Reconcile, since `9c722ab`, also reads every `planned: true` decision page against the commits
@@ -131,6 +132,21 @@ the last commit that wrote `.wikipoke-state.json` (`287f3c4`), and the pass neve
 it re-reads each page lint flags with `"squash": true`, re-stamps it, and seals the checkpoint at
 HEAD. Until `5054844` a fallback pass with nothing stale could still say so and stop. The known limit
 stays: code committed on the branch after the last pass reads as indexed.
+
+A project that set [size budgets](../decisions/size-budgets.md) gets one more duty at the end of a
+reconcile, since `5f746ab`: when the final check warns past one, the pass splits the page over its
+budget, or turns an index over its budget into a list of areas whose pages link down
+(`templates/skills/wikipoke-ingest/SKILL.md:280`). Without budgets there is nothing to act on.
+
+## Existing documents are adopted, not rediscovered
+
+Since `e58d921` a part can be a folder of documents the project already wrote, ADRs or a `docs/`
+tree. The pass then inventories and classifies them, checks every claim against the code, and
+writes nothing until the person has said yes to a migration map; each page links to its document,
+and the documents stay where they are. A seed that finds them only says in its close how to adopt
+them. What each kind of document becomes is [the skill's](../components/skills.md).
+
+## The log
 
 Every pass writes its entry the Open Knowledge Format way since `52980e2`: `log.md` newest first,
 one `## YYYY-MM-DD` heading per day, each pass a `* **<skill>**: …` entry at the top of its day. A

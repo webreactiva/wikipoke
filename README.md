@@ -89,6 +89,11 @@ When it pays off, and when it does not:
   took 70 to 100 questions to pay back.
 - **It does not** for one-off questions, for questions that name something the code spells out (one
   `grep` finds it), or in a team that will not read what its agents file.
+- **It loses** where the code changes faster than anyone runs a reconcile: `check` says which pages
+  went stale, but a wiki nobody reconciles is a list of stale pages. It is not for documentation
+  for end users either: it documents the code for whoever changes it. And not every covered
+  question gets cheaper: one of six on that Laravel app cost 7% more, and the first time a question
+  finds a gap it costs more than exploring, because the answer gets filed too.
 
 How to use it for that:
 
@@ -133,7 +138,7 @@ What a repository gets once wikipoke is installed:
 - 🗺️ **The atlas.** The wiki in a browser, redrawn live while an agent writes it, or exported as a
   static site; with a graph of how the pages link, the way Obsidian draws a vault.
 - 🔔 **Optional hooks.** A notice after each commit or when an agent session starts, for
-  git, Claude Code, OpenCode, Cursor and `AGENTS.md`. Silent when the wiki is current, and none of
+  git, Claude Code, OpenCode, Grok Build (formerly Cursor) and `AGENTS.md`. Silent when the wiki is current, and none of
   them ever writes it.
 - 🧭 **Decisions caught while they are made** (optional, and the one feature that changes how
   agents work in your project: [read this first](#5-the-decisions-behind-the-code)). With the
@@ -156,7 +161,7 @@ What a repository gets once wikipoke is installed:
 
 ## Use cases
 
-Six ways to run it, start to finish. Commands starting with `/` go to your agent; the rest run in
+Seven ways to run it, start to finish. Commands starting with `/` go to your agent; the rest run in
 a terminal.
 
 ### 1. The whole system, from scratch
@@ -289,6 +294,24 @@ What it changes in your project:
   [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format)'s own keys,
   so the wiki stays a valid bundle; `wikipoke check lint` checks them, and ignores the other two.
 
+### 7. The documentation you already have
+
+ADRs, a `docs/` tree, design notes: what they record, the decisions above all, is what a seed from
+the code can only infer.
+
+```text
+/wikipoke-ingest docs/adr
+```
+
+- The agent inventories the documents without touching them, classifies each one (a decision, a
+  description of a component or flow, documentation for users, out of date), and checks every
+  claim against the code.
+- It shows a migration map, what each document becomes and what it leaves out and why, and writes
+  only after a yes. ADRs become decision pages with `decided_by: person`; a superseded one becomes
+  `status: deprecated` with `superseded_by:`. Each page links to the document it came from.
+- It never moves, edits or deletes the documents. Retiring them, or replacing them with a link to
+  the wiki, is your call.
+
 ## Install
 
 Node 22.18 or later and git. Wikipoke has no runtime dependencies: the CLI is TypeScript
@@ -316,6 +339,26 @@ command, and `npm run link` inside this repository compiles it and puts `wikipok
 > runs its `prepare` there, which fails unless the checkout already has its own devDependencies,
 > and the project's `package.json` ends up naming a path that exists only on your machine. Link it
 > globally instead; the hooks find a global `wikipoke` as well as a local one.
+
+**Where each agent finds it.** `init` writes the skills to both `.claude/skills/` and
+`.agents/skills/`, so every agent below finds them without a step of yours; what differs is the
+instruction file each one reads and the hooks that reach it. As the runtimes documented it in
+December 2026 (they move these folders: check yours if a skill does not show up):
+
+| Agent | Reads the skills from | Reads instructions from | Hooks that reach it |
+| --- | --- | --- | --- |
+| Claude Code | `.claude/skills/` | `CLAUDE.md`; `AGENTS.md` only where no `CLAUDE.md` exists, which is why `agents` adds an `@AGENTS.md` import | `claude`, `context`, `agents`, `decisions` |
+| Codex CLI | `.agents/skills/` | `AGENTS.md` | `agents`, `decisions` |
+| OpenCode | `.agents/skills/`, `.claude/skills/` | `AGENTS.md` | `opencode`, `context`, `agents`, `decisions` |
+| Grok Build (formerly Cursor) | `.agents/skills/`, `.claude/skills/` | `.cursor/rules/`, `AGENTS.md` | `cursor`, `agents`, `decisions` |
+| Gemini CLI | `.agents/skills/` | `GEMINI.md`; `AGENTS.md` once its `context.fileName` setting lists it | `agents`, `decisions`, with that setting |
+| GitHub Copilot | `.agents/skills/`, `.claude/skills/` | `AGENTS.md`, `.github/copilot-instructions.md` | `agents`, `decisions` |
+| Claude apps (claude.ai, desktop) | a skill folder uploaded as a zip | — | none |
+
+The `git` hook reaches whoever commits, in any agent or none. The Claude apps can load a skill, but
+they have no checkout, no git and no CLI to run it against, so wikipoke does not work there. A skill
+is named as `/wikipoke-query` in Claude Code and Grok Build and as `$wikipoke-query` in Codex, and every
+agent above also picks one from its description when the request matches.
 
 Then, in the repository:
 
@@ -419,8 +462,8 @@ wikipoke hooks remove claude          # take one out
 | `git` | `.git/hooks/post-commit` | after each commit, in your terminal (per clone) |
 | `claude` | a `SessionStart` entry in `.claude/settings.json`, plus the Claude Code skills | when a Claude Code session starts |
 | `opencode` | `.opencode/plugin/wikipoke.js` | when an OpenCode session starts, once per session |
-| `cursor` | `.cursor/rules/wikipoke.mdc` | a rule Cursor reads in every session |
-| `agents` | a delimited block in `AGENTS.md`, created if missing | Codex and any agent that reads `AGENTS.md` |
+| `cursor` | `.cursor/rules/wikipoke.mdc` | a rule Grok Build reads in every session, from the folder it kept from Cursor |
+| `agents` | a delimited block in `AGENTS.md`, created if missing, and an `@AGENTS.md` import in `CLAUDE.md` | Codex, Claude Code and any agent that reads `AGENTS.md` |
 | `decisions` | its own block in `AGENTS.md`, and `wiki/.inbox/.gitignore` | never: it asks agents to note decisions as they work ([use case 5](#5-the-decisions-behind-the-code)) |
 | `context` | a `PreToolUse` entry in `.claude/settings.json`; `.opencode/plugin/wikipoke-context.js` where the project uses OpenCode | when the agent opens or edits a file a page documents ([below](#the-context-hook)) |
 
@@ -442,6 +485,13 @@ The code wiki documents src/billing/invoice.ts; a change here may leave these pa
 - wiki/components/billing.md (entity): What the billing module owns, from cart to invoice.
 ```
 
+It reads the shell too. Agents often open a file with `cat`, `sed -n` or `head`, and change one with
+`sed -i`, `perl -pi`, `tee` or a redirection. For a shell command, the hook picks out the files such
+plain commands read or change, and answers as if the agent had used the file tool. It reads only
+what it can read with confidence: a variable, a glob or an unknown program gives no answer, never a
+guessed one. It never runs the command, and a command it cannot read costs about as long as any
+other call, a fifth of a second.
+
 Each page is named once per session, and a decision once more, the first time the agent edits
 code it constrains. A file no page documents, a page that is `deprecated`, a missing CLI and
 anything that goes wrong all produce nothing: the hook runs before every file an agent opens, so
@@ -460,11 +510,17 @@ beside it.
 ## Files wikipoke manages
 
 Files owned by the project (`CONVENTIONS.md`, `.wikipokeignore`) are written once and never
-overwritten; when `CONVENTIONS.md` differs from the template a newer wikipoke ships, `init` says so
-and names the template, so the project can carry over what it wants. Files owned by wikipoke carry
+overwritten; when `CONVENTIONS.md` differs from the template a newer wikipoke ships, `init` and
+`update` say so, name the template and how to compare it, and leave what to carry over to the
+person: the notice tells an agent that runs them to report the difference, not to replace the file. Files owned by wikipoke carry
 a `managed by wikipoke` line. A file in their place that lacks that line is left alone, and the
 command says what to add by hand. In shared files (`.claude/settings.json`, `AGENTS.md`) wikipoke
-adds and removes only its own entry.
+adds and removes only its own entry. `CLAUDE.md` gets one line, `@AGENTS.md`, because Claude Code
+reads `AGENTS.md` only where no `CLAUDE.md` exists, and some of its sessions not at all: the `agents` and `decisions` hooks add it, or create a
+`CLAUDE.md` holding only it, unless the file already imports `AGENTS.md` or is a link to it (only
+a `.claude/CLAUDE.md` gets `@../AGENTS.md`). Removing a hook leaves the line while `AGENTS.md`
+exists, since it is how Claude Code reads the project's own rules too, and takes it out once
+`AGENTS.md` is gone.
 
 **After upgrading wikipoke**, run `wikipoke update`, in one step with the upgrade:
 
@@ -474,8 +530,8 @@ npm install -D wikipoke@latest && npx wikipoke update
 
 It refreshes the skills and updates the hooks an older version installed, and prints each file it
 changed. It installs no hook that was not there, and keeps `CONVENTIONS.md` and `.wikipokeignore`,
-which are the project's: it says when the shipped `CONVENTIONS.md` has changed, so you can carry
-over what you want. `wikipoke init` also refreshes the skills, but only lists the outdated hooks.
+which are the project's: it says when the shipped `CONVENTIONS.md` has changed and how to compare
+the two, and what to carry over is yours to decide. `wikipoke init` also refreshes the skills, but only lists the outdated hooks.
 
 ## The skills
 
@@ -483,7 +539,7 @@ over what you want. `wikipoke init` also refreshes the skills, but only lists th
 | --- | --- |
 | `wikipoke-ingest` | seeds the wiki; reconciles pages with what changed since the checkpoint; or, given a path or a topic, documents a part no pass has covered (`all`: every part, one pass each) |
 | `wikipoke-query` | answers from the wiki first, falls back to the code, and offers to file the answer back |
-| `wikipoke-lint` | explains what `check` found; with `--deep`, reads the pages for contradictions, expired claims, gaps, and the flows and decisions coverage cannot ask for |
+| `wikipoke-lint` | explains what `check` found; with `--deep`, reads the pages for contradictions, facts stated on two pages, expired claims, gaps, and the flows and decisions coverage cannot ask for |
 | `wikipoke-decision` | writes a decision a person took, in their words, as a decision page: asks what is missing, checks it against the code, shows the draft and writes after a yes |
 | `wikipoke-implement` | implements a plan and notes the decisions worth keeping in `wiki/.inbox/` as it goes; runs only when you name it |
 | `wikipoke-agents` *(experimental)* | audits or writes `AGENTS.md`, and the nested ones a subdirectory needs, about the code and not the wiki; shows the change as a diff and writes only after a yes |
@@ -681,6 +737,22 @@ drift would. A file no page documents says so, and whether `.wikipokeignore` kee
 purpose. Paths are read from where you type them. `--json` gives the same for the skills; `--hook`
 reads an agent's tool call on stdin instead, for [the `context` hook](#the-context-hook). It reads
 and prints, like every other command but `init` and `hooks`.
+
+**Size budgets (optional).** The wiki saves tokens while an agent with no memory finds its way in a
+few reads, and a growing wiki loses that quietly: `index.md` becomes the most expensive file to
+read, pages get long, some end up far from the index. A project that wants lint to watch for it
+sets budgets in `.wikipoke.json`:
+
+```json
+{ "budgets": { "index": 4000, "page": 3000, "hops": 2 } }
+```
+
+`index` and `page` are approximate tokens (a quarter of the characters: wikipoke ships no
+tokenizer), `hops` the most links an agent follows from `index.md` to reach a page. Lint then warns
+about each one exceeded. With `hops` set, `index.md` may list areas instead of every page, each
+area's page linking down to its own, and the distance replaces "not listed in index.md". Without
+`budgets`, nothing is measured and nothing is printed. They are warnings: a plain `check` stays
+green, and `--strict` fails on them only in a project that turned them on.
 
 ## `wikipoke atlas`
 

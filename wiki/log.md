@@ -1,6 +1,40 @@
 # Log
 
+## 2026-12-10
+
+* **wikipoke-ingest**: reconciled `62459c7`, which names Cursor as Grok Build in the README, the
+  `CONVENTIONS.md` hook table and `wikipoke-agents`. The wording changed, no claim did: the hook is
+  still `cursor` and the rule still lives in `.cursor/rules/`. Re-verified, sources unchanged in
+  substance: components/skills, concepts/schema-lives-in-the-wiki, concepts/skills-as-product,
+  concepts/two-axes-of-staleness, decisions/capture-decisions, decisions/content-key,
+  decisions/okf-keys-unprefixed, decisions/size-budgets, flows/ingest-pass.
+
 ## 2026-12-09
+
+* **wikipoke-ingest**: reconciled 8 commits since `82a8a21`; six touched code or templates:
+  `d4116d3` (#64, #65, #66), `4943211` (#61), `5f746ab` (#63), `8047151` (#59), `e58d921` (#60), and
+  `82d6377` (#62) the skill descriptions. No inbox notes.
+  - new: decisions/size-budgets.md: budgets off unless a project sets them (decided by Daniel),
+    approximate tokens, and `hops` replacing "not listed in index.md"
+  - new: decisions/claude-imports-agents.md: `CLAUDE.md` imports `AGENTS.md` rather than carrying a
+    copy (mechanism confirmed by Daniel; the weighing against a copy is inferred), and the import
+    kept on hook removal while `AGENTS.md` exists
+  - components/pages.md: the context hook answers shell commands, several files per call; claims
+    `src/lib/shell.ts` and documents how it reads a command line without running it
+  - components/hooks.md, components/install.md, flows/install.md, concepts/file-ownership.md: the
+    `Bash` matcher, the OpenCode plugin's `bash`, the `@AGENTS.md` import (`claudeImport`,
+    `importAgents`, `dropDeadImport`, `outdated()`), `init --dir` keeping other keys, and the
+    CONVENTIONS.md notice that tells an agent not to replace the file
+  - components/checks.md, components/lib.md, flows/check.md: size budgets (`readBudgets`,
+    `approxTokens`, the BFS over link edges); coverage's `ignoreFile`
+  - components/skills.md, flows/ingest-pass.md, concepts/schema-lives-in-the-wiki.md: adopting
+    existing documents, the duplicate-fact lens and "a fact lives on one page", acting on budgets,
+    descriptions in any language
+  - components/cli.md, architecture.md, decisions/capture-decisions.md,
+    decisions/notify-never-write.md: rewritten where these changed them
+  - re-read, citations re-pointed: concepts/{coverage-as-debt,over-broad-sources,skills-as-product,two-axes-of-staleness}.md,
+    decisions/{checkpoint-fallback,cli-read-only,content-key,interactive-init,okf-keys-unprefixed,plain-markdown-links}.md
+  - ignored `CLAUDE.md`: one `@AGENTS.md` line, agent configuration like `AGENTS.md`
 
 * **wikipoke-ingest**: reconciled 5 commits since `b8a1e63`; one touched code: the 0.5.0 version
   bump, plus the 0.5.0 validation log (`validation/2026-12-08.md`, not code).

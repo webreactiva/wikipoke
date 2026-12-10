@@ -3,7 +3,8 @@
 // is about to touch.
 //
 // The agent's tool call arrives on stdin in Claude Code's hook shape (`session_id`, `tool_name`,
-// `tool_input.file_path`); the OpenCode plugin builds the same shape. The answer is Claude Code's
+// `tool_input.file_path`, or `tool_input.command` for the shell, whose plain reads and edits
+// `shell.ts` picks out); the OpenCode plugin builds the same shape. The answer is Claude Code's
 // `hookSpecificOutput` with `additionalContext`, or nothing at all. Like the notifier it never
 // calls a model and never edits the wiki: the one thing it writes is a list of the pages it has
 // already named in this session, in the system's temporary folder, so a page is named once and
@@ -16,10 +17,12 @@ import { join } from "node:path";
 import type { CheckContext } from "./lib.ts";
 import type { PageHit } from "./pages.ts";
 import { fromRoot, run } from "./pages.ts";
+import { shellFiles } from "./shell.ts";
 
-/** The tools that open a file, and the ones that change it. Anything else gets no answer. */
+/** The tools that open a file, the ones that change it, and the shell. Anything else gets no answer. */
 const READS = new Set(["Read", "read"]);
 const EDITS = new Set(["Edit", "MultiEdit", "Write", "NotebookEdit", "edit", "write", "patch", "multiedit"]);
+const SHELLS = new Set(["Bash", "bash"]);
 
 /** Pages named per note at most: a note is a pointer, and a file documented by ten pages is rare. */
 const MOST = 5;
@@ -27,7 +30,7 @@ const MOST = 5;
 interface ToolCall {
   session_id?: unknown;
   tool_name?: unknown;
-  tool_input?: { file_path?: unknown; notebook_path?: unknown; filePath?: unknown };
+  tool_input?: { file_path?: unknown; notebook_path?: unknown; filePath?: unknown; command?: unknown };
   hook_event_name?: unknown;
   cwd?: unknown;
 }
@@ -60,45 +63,62 @@ const line = (wiki: string, hit: PageHit): string =>
 export function hookAnswer(ctx: CheckContext, stdin: string): string {
   const call = JSON.parse(stdin) as ToolCall;
   const tool = typeof call.tool_name === "string" ? call.tool_name : "";
-  const editing = EDITS.has(tool);
-  if (!editing && !READS.has(tool)) return "";
   const input = call.tool_input ?? {};
-  const raw = [input.file_path, input.notebook_path, input.filePath].find((v): v is string => typeof v === "string" && v !== "");
-  if (!raw) return "";
-  const file = fromRoot(ctx.root, ctx.wikiDir, raw, typeof call.cwd === "string" ? call.cwd : ctx.root);
-  if (!file) return "";
+  const cwd = typeof call.cwd === "string" ? call.cwd : ctx.root;
 
-  const hits = (run(ctx, [file])[0]?.pages ?? []).filter((hit) => hit.status !== "deprecated");
-  if (!hits.length) return "";
+  // What the call touches, from the repository root: one file for a file tool, the files a shell
+  // command plainly reads or changes for the shell, each with whether it is changed.
+  let touched: { file: string; editing: boolean }[];
+  if (SHELLS.has(tool)) {
+    if (typeof input.command !== "string") return "";
+    touched = shellFiles(input.command).flatMap(({ path, edit }) => {
+      const file = fromRoot(ctx.root, ctx.wikiDir, path, cwd);
+      return file ? [{ file, editing: edit }] : [];
+    });
+  } else {
+    if (!EDITS.has(tool) && !READS.has(tool)) return "";
+    const raw = [input.file_path, input.notebook_path, input.filePath].find((v): v is string => typeof v === "string" && v !== "");
+    const file = raw ? fromRoot(ctx.root, ctx.wikiDir, raw, cwd) : null;
+    touched = file ? [{ file, editing: EDITS.has(tool) }] : [];
+  }
+  if (!touched.length) return "";
 
   const session = typeof call.session_id === "string" && call.session_id ? call.session_id : "";
   const path = session ? seenFile(ctx.root, session) : null;
   const seen = path ? readSeen(path) : new Set<string>();
-  // A page is named once when the agent first meets it; a decision once more, the first time the
-  // agent goes to change code it constrains, which is the moment it matters.
-  const decisions = editing ? hits.filter((hit) => hit.type === "decision" && !seen.has(`edit:${hit.id}`)) : [];
-  const pages = hits.filter((hit) => !seen.has(`see:${hit.id}`) && !decisions.includes(hit));
-  if (!decisions.length && !pages.length) return "";
+  const results = run(ctx, touched.map((t) => t.file));
 
   const parts: string[] = [];
-  if (decisions.length)
-    parts.push(
-      `${file} is constrained by ${decisions.length === 1 ? "a decision" : "decisions"} recorded in the code wiki. ` +
-        `Keep to ${decisions.length === 1 ? "it" : "them"}, or tell the person before departing from ${decisions.length === 1 ? "it" : "them"}:`,
-      ...decisions.slice(0, MOST).map((hit) => line(ctx.wiki, hit)),
-    );
-  if (pages.length)
-    parts.push(
-      `The code wiki documents ${file}${editing ? "; a change here may leave these pages stale" : ""}. ` +
-        `Read the page before exploring further: it maps the flow and cites the lines.`,
-      ...pages.slice(0, MOST).map((hit) => line(ctx.wiki, hit)),
-    );
-  const more = decisions.length + pages.length - Math.min(decisions.length, MOST) - Math.min(pages.length, MOST);
-  if (more > 0) parts.push(`…and ${more} more: wikipoke pages ${file}`);
-
-  if (path) {
+  let named = false;
+  touched.forEach(({ file, editing }, i) => {
+    const hits = (results[i]?.pages ?? []).filter((hit) => hit.status !== "deprecated");
+    // A page is named once when the agent first meets it; a decision once more, the first time the
+    // agent goes to change code it constrains, which is the moment it matters.
+    const decisions = editing ? hits.filter((hit) => hit.type === "decision" && !seen.has(`edit:${hit.id}`)) : [];
+    const pages = hits.filter((hit) => !seen.has(`see:${hit.id}`) && !decisions.includes(hit));
+    if (!decisions.length && !pages.length) return;
+    named = true;
+    if (decisions.length)
+      parts.push(
+        `${file} is constrained by ${decisions.length === 1 ? "a decision" : "decisions"} recorded in the code wiki. ` +
+          `Keep to ${decisions.length === 1 ? "it" : "them"}, or tell the person before departing from ${decisions.length === 1 ? "it" : "them"}:`,
+        ...decisions.slice(0, MOST).map((hit) => line(ctx.wiki, hit)),
+      );
+    if (pages.length)
+      parts.push(
+        `The code wiki documents ${file}${editing ? "; a change here may leave these pages stale" : ""}. ` +
+          `Read the page before exploring further: it maps the flow and cites the lines.`,
+        ...pages.slice(0, MOST).map((hit) => line(ctx.wiki, hit)),
+      );
+    const more = decisions.length + pages.length - Math.min(decisions.length, MOST) - Math.min(pages.length, MOST);
+    if (more > 0) parts.push(`…and ${more} more: wikipoke pages ${file}`);
+    // Two files of one command often share a page: it is named under the first.
     for (const hit of decisions) seen.add(`edit:${hit.id}`);
     for (const hit of [...decisions, ...pages]) seen.add(`see:${hit.id}`);
+  });
+  if (!named) return "";
+
+  if (path) {
     try {
       writeFileSync(path, JSON.stringify([...seen]));
     } catch {

@@ -4,12 +4,13 @@ type: concept
 responsibility: The `managed by wikipoke` marker, and the three ownership rules every write goes through.
 sources:
   - src/lib/install.ts
-synced: b8a1e63
-sources_key: 3c41bb713f14
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+synced: 82d6377
+sources_key: 993b88035113
+generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 related:
   - ../components/install.md
   - ../flows/install.md
+  - ../decisions/claude-imports-agents.md
 verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 ---
 
@@ -32,20 +33,26 @@ anything else is in the folder, so a waiting note never reaches git
 ([the decision](../decisions/capture-decisions.md)).
 
 **The project's from birth.** `wiki/CONVENTIONS.md` and `wiki/.wikipokeignore` are written once and
-then `kept` forever, even by a later `init` (`src/lib/install.ts:245`). They are the schema and the
+then `kept` forever, even by a later `init` (`src/lib/install.ts:255`). They are the schema and the
 ignore list: the project is expected to edit them, and
 [when they disagree with the code, they win](./schema-lives-in-the-wiki.md). An upgrade that
 silently reset a project's conventions would be the worst bug wikipoke could ship. The opposite
 silence has a cost too — a schema the new skills no longer match — so since `87d9fd0` `init` says
-when `CONVENTIONS.md` differs from the template it ships and names that template
-(`src/lib/install.ts:255`), and changes nothing.
+when `CONVENTIONS.md` differs from the template it ships (`src/lib/install.ts:265`), and changes
+nothing. That notice used to end in "carry over what you want from the template", and twice an agent
+running `update` took it as a to-do and replaced the project's file with the template; since
+`d4116d3` it says the choice is the person's, gives the command that compares the two, and tells an
+agent in so many words not to replace the file ([the installer](../components/install.md)).
 
-**Shared, and edited surgically.** `.claude/settings.json` and `AGENTS.md` belong to the project but
-must hold wikipoke's entries. The JSON is parsed, one entry per hook is added under its own event
+**Shared, and edited surgically.** `.claude/settings.json`, `AGENTS.md` and, since `4943211`,
+`CLAUDE.md` belong to the project but must hold wikipoke's entries. The JSON is parsed, one entry per hook is added under its own event
 (`SessionStart` for `claude`, since `b8a1e63` `PreToolUse` for `context`), and removal takes out
 only that hook's entry and walks back up deleting only what became empty; `AGENTS.md` gets a block delimited by HTML comments
 — two since `35f9c8a`, one per hook, each removed without touching the other — updated where it
-sits, and removing one restores the surrounding blank lines. Unparseable JSON is never rewritten — the
+sits, and removing one restores the surrounding blank lines. `CLAUDE.md` gets one line, `@AGENTS.md`,
+added after whatever the project wrote, and kept on removal while `AGENTS.md` exists, because nothing
+tells that line from the same one written by a person; it goes only once it points at nothing
+([the decision](../decisions/claude-imports-agents.md)). Unparseable JSON is never rewritten — the
 person is told what to add by hand.
 
 ## Owning a file is not the same as being allowed to add one
@@ -70,10 +77,10 @@ the agent, which knows which hook it is and can ask. See [the entry point](../co
 The same rule covers updating one. An upgrade rewrites the skills on the next `init`, because a
 skill does nothing until someone names it; a hook it only reports. `hookStatus()` compares every
 installed hook, and the notifier they share, with what `hooks add` would write now
-(`src/lib/install.ts:284`), and `init` and `wikipoke hooks` list the ones that differ as
+(`src/lib/install.ts:298`), and `init` and `wikipoke hooks` list the ones that differ as
 `installed, outdated` with the command that updates them. Someone asked for the change, so they
 know it is coming. Since `9305eff` that asking is one command, `wikipoke update`: it rewrites the skills and every
-hook marked outdated (`src/lib/install.ts:450`), and installs none that is not there. Before `87d9fd0` there was nothing to say it at all, and an agent upgrading a
+hook marked outdated (`src/lib/install.ts:516`), and installs none that is not there. Before `87d9fd0` there was nothing to say it at all, and an agent upgrading a
 repository copied the templates over by hand with `sed`.
 
 One file wikipoke writes sits in none of the three buckets because it is not in the repository at

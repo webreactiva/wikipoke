@@ -363,7 +363,7 @@ if (command === "key") {
     }
     const results = pagesFor.run(ctx, rest.map((path) => pagesFor.fromRoot(root, wikiPath, path) as string));
     if (flags.json) console.log(JSON.stringify(results, null, 2));
-    else pagesFor.report(results);
+    else pagesFor.report(results, wiki);
   }
 } else if (command !== "check") {
   console.error(`unknown command: ${command}\n\n${HELP}`);

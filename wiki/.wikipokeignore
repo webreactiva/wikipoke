@@ -50,3 +50,6 @@ README.es.md
 
 # release validation: the runbook and the log of each end-to-end run, a process and not code
 validation/**
+
+# CLAUDE.md: one line, `@AGENTS.md`, written by the agents hook; the instructions are AGENTS.md's
+CLAUDE.md

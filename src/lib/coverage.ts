@@ -18,9 +18,11 @@ export interface CoverageResult {
   ignored: string[];
   indexable: number;
   pages: number;
+  /** The ignore list's path from the repository root, `wiki/.wikipokeignore`: it lives in the wiki, not at the root. */
+  ignoreFile: string;
 }
 
-export function run({ root, wikiDir }: CheckContext): CoverageResult {
+export function run({ root, wikiDir, wiki }: CheckContext): CoverageResult {
   const pages = listPages(wikiDir).map(readPage);
   const patterns = pages.flatMap((p) => sourcePatterns(p.meta, root));
   const indexable = indexableFiles(root, wikiDir);
@@ -39,7 +41,7 @@ export function run({ root, wikiDir }: CheckContext): CoverageResult {
   // What the ignore list hides, so a rule that hides too much is visible instead of silent.
   const ignored = ignoredFiles(root, wikiDir);
 
-  return { unclaimed, clusters, ignored, indexable: indexable.length, pages: pages.length };
+  return { unclaimed, clusters, ignored, indexable: indexable.length, pages: pages.length, ignoreFile: `${wiki}/${IGNORE_FILE}` };
 }
 
 /** Human report. Silent when coverage is complete: the hooks depend on it. */
@@ -58,7 +60,7 @@ export function report(res: CoverageResult, { verbose }: ReportOptions = {}): nu
   // stays the last line, and each ignored path says so, because `-v | tail` is how the list gets read.
   if (res.ignored.length) {
     if (verbose) for (const f of res.ignored) console.log(`    ${color.dim(`ignored  ${f}`)}`);
-    console.log(color.dim(`    ${res.ignored.length} more file(s) ignored by ${IGNORE_FILE}`));
+    console.log(color.dim(`    ${res.ignored.length} more file(s) ignored by ${res.ignoreFile}`));
   }
   return res.unclaimed.length;
 }

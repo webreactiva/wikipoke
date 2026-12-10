@@ -32,7 +32,7 @@ const TOUCHES: Record<HookName, string> = {
   claude: "SessionStart hook in .claude/settings.json · committed",
   opencode: ".opencode/plugin/wikipoke.js · committed",
   cursor: ".cursor/rules/wikipoke.mdc · committed",
-  agents: "a block in AGENTS.md · committed",
+  agents: "a block in AGENTS.md, and CLAUDE.md importing it · committed",
   decisions: "a block in AGENTS.md, notes in the wiki's .inbox/ · notes never committed",
   context: "PreToolUse hook in .claude/settings.json, and an OpenCode plugin where used · committed",
 };

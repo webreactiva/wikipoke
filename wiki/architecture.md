@@ -5,9 +5,9 @@ responsibility: "The map of wikipoke: who writes the wiki, who only measures it,
 sources:
   - src/bin/wikipoke.ts
   - src/lib/lib.ts
-synced: b8a1e63
-sources_key: dc6993d4c1d1
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+synced: 82d6377
+sources_key: 02a269cc5170
+generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 ---
 
@@ -29,7 +29,7 @@ split.
             │  reads, never writes
    src/bin/wikipoke.ts  ──►  src/lib/{drift,coverage,lint}.ts
             │                        └── src/lib/lib.ts (git, frontmatter, globs, pages)
-            ├──►  src/lib/pages.ts  ──►  src/lib/context.ts  (a file's pages; the context hook)
+            ├──►  src/lib/pages.ts  ──►  src/lib/context.ts ── src/lib/shell.ts  (a file's pages; the context hook)
             ├──►  src/atlas/{snapshot,serve,export}.ts  ──►  a browser, or a folder outside wiki/
             └──►  src/lib/install.ts  ──►  templates/**  (copied, never generated)
 ```
@@ -45,7 +45,7 @@ most of wikipoke's behaviour is not in `src/lib/`: it is in prose an agent reads
 
 **`src/lib/install.ts` is the only writer.** `init`, `update`, `hooks add|remove` and `uninstall` copy
 templates into place, add and remove wikipoke's own entries inside files the project shares
-(`.claude/settings.json`, `AGENTS.md`), and refuse to overwrite anything without the
+(`.claude/settings.json`, `AGENTS.md`, `CLAUDE.md`), and refuse to overwrite anything without the
 `managed by wikipoke` marker. It is documented in [components/install.md](components/install.md)
 and its ownership rule in [concepts/file-ownership.md](concepts/file-ownership.md).
 
@@ -60,7 +60,8 @@ frontmatter is parsed, globs are compiled and a page's content key (`sourcesKey`
 `b8a1e63`) lists the pages whose `sources:` claim a file or whose body cites it, decisions first,
 each with drift's own verdict on it: the per-page judgment lives in one function both call. The
 `context` hook puts that answer in front of an agent as it opens or edits a file, through
-`src/lib/context.ts`. Neither writes the wiki; see [components/pages.md](components/pages.md).
+`src/lib/context.ts`, and since `d4116d3` as a shell command reads or changes one, which
+`src/lib/shell.ts` picks out of the command line without running it. Neither writes the wiki; see [components/pages.md](components/pages.md).
 
 Until `df4db0e` the CLI kept the three in one object and indexed it by name, which worked because
 nothing had to know which shape came back. Under TypeScript that erases every result to the same
@@ -86,8 +87,9 @@ fail, for CI, except the squash warning a squash or rebase merge leaves: that on
 ## Where the state lives
 
 There is almost none. `.wikipoke.json` at the repository root exists only when the wiki was moved
-off `wiki/`, and holds one key. Inside the wiki, `.wikipoke-state.json` holds the repository
-checkpoint and `.wikipokeignore` the coverage exclusions; both belong to the project. Since
+off `wiki/` or the project set [size budgets](decisions/size-budgets.md) (`budgets`, since
+`5f746ab`, which only lint reads); without either it is absent. Inside the wiki, `.wikipoke-state.json` holds the repository
+checkpoint and `wiki/.wikipokeignore` the coverage exclusions; both belong to the project. Since
 `35f9c8a` there may also be `wiki/.inbox/`, decision notes an agent wrote while implementing and
 the next ingest turns into pages; it is never committed, so it is state of one working copy, and
 drift counts it as `pending` ([why](decisions/capture-decisions.md)).
@@ -113,7 +115,7 @@ explains the one piece of state that does matter: the checkpoint and each page's
 | `src/lib/install.ts` | the installer: everything that writes outside `wiki/` |
 | `src/lib/setup.ts` | `init` when a person is at the terminal: the questions, then `install.ts` |
 | `src/lib/{drift,coverage,lint}.ts` | the three checks |
-| `src/lib/{pages,context}.ts` | the lookup from a file to its pages, and the context hook's answer |
+| `src/lib/{pages,context,shell}.ts` | the lookup from a file to its pages, the context hook's answer, and the files a shell command touches |
 | `src/atlas/` | the atlas: the snapshot, the local server, the export, and the page in `web/` |
 | `templates/skills/*/SKILL.md` | the skills: where the actual behaviour is; `wikipoke-implement` is the one that writes code, and only notes in the wiki's inbox |
 | `templates/CONVENTIONS.md` | the page schema, copied into every wiki and then owned by it |

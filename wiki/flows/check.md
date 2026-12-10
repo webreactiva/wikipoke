@@ -7,9 +7,9 @@ sources:
   - src/lib/drift.ts
   - src/lib/coverage.ts
   - src/lib/lint.ts
-synced: b8a1e63
-sources_key: c11e6327575b
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+synced: 82d6377
+sources_key: 4711cdb40fce
+generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
 verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
 trigger: a person, CI, or the notifier a hook runs
 related:
@@ -31,9 +31,10 @@ wikipoke check [names…] [--json] [--strict] [-v] [--against <ref>]
      │                   └ wiki/.inbox/*.md, counted, never read → pending[]   (none under --against)
      │                   └ per page: git blame + git diff -U0 → citations[] (stale) · moved[] (fresh)
      │                   └ synced commit gone, sources_key present → judged by content, no files[]
-     │                   └ --against: pages, checkpoint, .wikipokeignore and code all read from the ref
-     │       coverage ── git ls-files + sources globs  → { unclaimed[], clusters[] }
+     │                   └ --against: pages, checkpoint, wiki/.wikipokeignore and code all read from the ref
+     │       coverage ── git ls-files + sources globs  → { unclaimed[], clusters[], ignored[], ignoreFile }
      │       lint     ── read every page, index.md, log.md → { errors[], warnings[] }
+     │                   └ budgets in .wikipoke.json? sizes, and hops from index.md over the link graph
      │
      ├─ total = Σ countFindings(ran)
      │
@@ -51,7 +52,9 @@ wikipoke pages <file>...   its own branch: the pages that claim or cite each fil
 Every answer is recomputed from git on the spot — there is no cache, no lock and no staging area,
 so two runs of `check` can disagree only because the repository changed between them. The
 persisted state a check reads is the checkpoint in `.wikipoke-state.json`, the wiki pages,
-`.wikipokeignore`, and `log.md` for the deep pass line. Under `--against <ref>` drift reads the
+`wiki/.wikipokeignore`, and `log.md` for the deep pass line, and since `5f746ab` lint reads the
+optional `budgets` in `.wikipoke.json` ([the decision](../decisions/size-budgets.md)): absent, as in
+most projects, lint measures no size and no distance. Under `--against <ref>` drift reads the
 first four from that commit instead (`0da6c99`, `b8ce2d1`).
 
 ## What the silences mean
@@ -81,7 +84,7 @@ a missing `log.md` and a missing checkpoint as three errors, and the first thing
 see is a red wiki they did nothing wrong to get.
 
 A check named explicitly skips that guard on purpose: seeding starts by running
-`wikipoke check coverage` to decide what belongs in `.wikipokeignore`, and that has to work on an
+`wikipoke check coverage` to decide what belongs in `wiki/.wikipokeignore`, and that has to work on an
 empty wiki. `--against` skips it too, because the wiki it reads is the ref's, not this checkout's.
 
 ## `--json`, and who reads it

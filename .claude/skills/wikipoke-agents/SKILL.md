@@ -1,6 +1,6 @@
 ---
 name: wikipoke-agents
-description: "Audit or write this repository's AGENTS.md, and the nested ones a subdirectory really needs, so they tell an agent what it would get wrong about the code: the exact commands, the constraints nothing enforces visibly, the traps in the history. Shorter, not longer; every statement checked against the repo; nothing about the wiki. Shows every change as a diff and writes only after a yes. Use when: (1) the user invokes /wikipoke-agents, (2) the user says 'improve AGENTS.md', 'audit AGENTS.md', 'write an AGENTS.md', 'create a CLAUDE.md', 'review CLAUDE.md', 'do we need an AGENTS.md in <dir>?', (3) an agent keeps making the same mistake in this repo."
+description: "Audit or write this repository's AGENTS.md, and the nested ones a subdirectory really needs, so they tell an agent what it would get wrong about the code: the exact commands, the constraints nothing enforces visibly, the traps in the history. Shorter, not longer; every statement checked against the repo; nothing about the wiki. Shows every change as a diff and writes only after a yes. Use when: (1) the user invokes /wikipoke-agents, (2) the user says 'improve AGENTS.md', 'audit AGENTS.md', 'write an AGENTS.md', 'create a CLAUDE.md', 'review CLAUDE.md', 'do we need an AGENTS.md in <dir>?', or the same in any language, (3) an agent keeps making the same mistake in this repo."
 argument-hint: "[audit|write] [<dir>]"
 ---
 <!-- managed by wikipoke: `wikipoke init` rewrites this file. Project rules go in wiki/CONVENTIONS.md. -->
@@ -82,7 +82,7 @@ that will go stale, and anything about the wiki.
 
 ## 3. Which files
 
-**One file for every agent.** Codex, OpenCode, Cursor and most other agents read `AGENTS.md`;
+**One file for every agent.** Codex, OpenCode, Grok Build (formerly Cursor) and most other agents read `AGENTS.md`;
 Claude Code reads `CLAUDE.md`, and a `CLAUDE.md` whose only line is `@AGENTS.md` imports the
 other file. So the content goes in `AGENTS.md`, whichever name the person asked for:
 

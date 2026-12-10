@@ -16,7 +16,7 @@
 //
 // `templates/` sits next to `src/` in the repository and next to `dist/` in an install, and this
 // file is two levels down in both, so one relative URL reaches it either way.
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -80,8 +80,8 @@ const runsNotifier = (text: string, wiki: string): boolean =>
 /** The context hook's command: the same script, in the mode that names a file's pages. */
 const contextCommand = (wiki: string): string => `${notify(wiki)} context`;
 const CONTEXT_PLUGIN = ".opencode/plugin/wikipoke-context.js";
-/** Claude Code's file tools, by name: anchored, so a tool whose name merely starts with Read is left alone. */
-const CONTEXT_TOOLS = "^(Read|Edit|MultiEdit|Write|NotebookEdit)$";
+/** Claude Code's file tools and its shell, by name: anchored, so a tool whose name merely starts with Read is left alone. */
+const CONTEXT_TOOLS = "^(Read|Edit|MultiEdit|Write|NotebookEdit|Bash)$";
 /** The two entries wikipoke keeps in `.claude/settings.json`, each under its own event. */
 const CLAUDE_ENTRIES = {
   claude: {
@@ -128,7 +128,7 @@ export const HOOKS: Record<HookName, Hook> = {
   claude: { where: SETTINGS, when: "when a Claude Code session starts", signs: ["CLAUDE.md", SETTINGS, ".claude/settings.local.json"] },
   opencode: { where: ".opencode/plugin/wikipoke.js", when: "when an OpenCode session starts", signs: [".opencode", "opencode.json"] },
   cursor: { where: ".cursor/rules/wikipoke.mdc", when: "a rule Cursor reads in every session", signs: [".cursor", ".cursorrules"] },
-  agents: { where: AGENTS, when: "a note for Codex and any agent that reads AGENTS.md", signs: [AGENTS] },
+  agents: { where: AGENTS, when: "a note for Codex, Claude Code and any agent that reads AGENTS.md", signs: [AGENTS] },
   // No signs: capturing decisions is a habit a project chooses, nothing in a repository implies it.
   decisions: { where: AGENTS, when: "agents note their decisions for the next ingest", signs: [] },
   // No signs either: it speaks on every file an agent opens, so it is asked for, never suggested.
@@ -231,7 +231,17 @@ export function init(root: string, { dir }: InitOptions = {}): Report {
     const path = join(root, CONFIG_FILE);
     const current = read(path);
     // The default needs no configuration; anything else is written down so nothing has to guess.
-    const wanted_ = wiki === DEFAULT_WIKI ? null : `${JSON.stringify({ wiki }, null, 2)}\n`;
+    // Only `wiki` is this command's: whatever else the project set there (budgets) stays.
+    let rest: Record<string, unknown> = {};
+    try {
+      const parsed: unknown = current === null ? {} : JSON.parse(current);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) rest = { ...(parsed as Record<string, unknown>) };
+    } catch {
+      // unreadable: rewritten with the wiki alone, as before
+    }
+    delete rest.wiki;
+    const config = wiki === DEFAULT_WIKI ? rest : { wiki, ...rest };
+    const wanted_ = Object.keys(config).length ? `${JSON.stringify(config, null, 2)}\n` : null;
     if (wanted_ === null && current !== null) {
       rmSync(path);
       out.removed.push(CONFIG_FILE);
@@ -255,8 +265,12 @@ export function init(root: string, { dir }: InitOptions = {}): Report {
   const conventions = join(root, wiki, "CONVENTIONS.md");
   if (out.kept.includes(relative(root, conventions)) && read(conventions) !== template("CONVENTIONS.md", wiki))
     out.manual.push(
-      `${relative(root, conventions)} differs from the template this version ships, ${join(templates, "CONVENTIONS.md")} ` +
-        `({{WIKI}} stands for ${wiki}). It is the project's and was kept: carry over what you want from the template.` +
+      // Worded for the agent that runs `update` as much as for a person: twice an agent read "carry
+      // over what you want" as a to-do and replaced the project's file with the template.
+      `${relative(root, conventions)} differs from the template this version ships. It is the project's file and was ` +
+        `kept on purpose; what to carry over from the template is the person's call. To compare: ` +
+        `diff <(sed 's/{{WIKI}}/${wiki}/g' ${join(templates, "CONVENTIONS.md")}) ${relative(root, conventions)}. ` +
+        `If you are an agent: tell the person what differs, and do not replace or rewrite the file yourself.` +
         // The one change the skills depend on: they now write the log newest first, one heading per day.
         (read(conventions)?.startsWith("---")
           ? ""
@@ -295,8 +309,8 @@ function outdated(root: string, wiki: string, name: HookName): boolean {
   const current = read(file.path) ?? "";
   // AGENTS.md is shared: only wikipoke's block is compared. A post-commit the project owns holds
   // only the line it was told to add, and the notifier that line runs was compared above.
-  if (name === "agents") return current.match(BLOCK)?.[0] !== file.content.match(BLOCK)?.[0];
-  if (name === "decisions") return current.match(DECISIONS_BLOCK)?.[0] !== file.content.match(DECISIONS_BLOCK)?.[0];
+  if (name === "agents") return current.match(BLOCK)?.[0] !== file.content.match(BLOCK)?.[0] || !claudeImport(root).has;
+  if (name === "decisions") return current.match(DECISIONS_BLOCK)?.[0] !== file.content.match(DECISIONS_BLOCK)?.[0] || !claudeImport(root).has;
   return current.includes(MARKER) && current !== file.content;
 }
 
@@ -354,9 +368,13 @@ const ADD: Record<HookName, HookAction> = {
   },
   opencode: (root, wiki, out) => place(root, join(root, HOOKS.opencode.where), template("opencode-plugin.js", wiki), out),
   cursor: (root, wiki, out) => place(root, join(root, HOOKS.cursor.where), template("cursor-rule.mdc", wiki), out),
-  agents: (root, wiki, out) => addBlock(root, BLOCK, template("agents-block.md", wiki), out),
+  agents(root, wiki, out) {
+    addBlock(root, BLOCK, template("agents-block.md", wiki), out);
+    importAgents(root, out);
+  },
   decisions(root, wiki, out) {
     addBlock(root, DECISIONS_BLOCK, template("agents-decisions.md", wiki), out);
+    importAgents(root, out);
     // The inbox ignores itself, so no project has to touch its own .gitignore for scratch notes.
     // It is never committed, so in a fresh clone the agent that writes the first note creates it:
     // a bare `*` is the same file, and is left as it is.
@@ -391,9 +409,13 @@ const REMOVE: Record<HookName, HookAction> = {
   },
   opencode: (root, _wiki, out) => unplace(root, join(root, HOOKS.opencode.where), out),
   cursor: (root, _wiki, out) => unplace(root, join(root, HOOKS.cursor.where), out),
-  agents: (root, _wiki, out) => removeBlock(root, BLOCK, "wikipoke block", out),
+  agents(root, _wiki, out) {
+    removeBlock(root, BLOCK, "wikipoke block", out);
+    dropDeadImport(root, out);
+  },
   decisions(root, wiki, out) {
     removeBlock(root, DECISIONS_BLOCK, "decisions block", out);
+    dropDeadImport(root, out);
     // Anything still in the inbox would reach git without the ignore file, so it stays until the
     // folder holds nothing else. Every entry counts, not only the notes drift reports.
     const path = inboxIgnore(root, wiki);
@@ -431,6 +453,50 @@ function removeBlock(root: string, pattern: RegExp, label: string, out: Report):
   if (rest.trim()) write(path, rest);
   else rmSync(path);
   out.removed.push(`${AGENTS} (${label})`);
+}
+
+/**
+ * Where Claude Code would import AGENTS.md from, and whether it already does. Claude Code reads
+ * AGENTS.md only where no CLAUDE.md exists, and some of its sessions never do, so the agents block
+ * reaches it for certain only through an `@AGENTS.md` line: in
+ * ./CLAUDE.md, or in .claude/CLAUDE.md when that is the only one, where the path climbs a level. A
+ * CLAUDE.md that is a link to AGENTS.md already is the same file.
+ */
+function claudeImport(root: string): { path: string; line: string; has: boolean; imports: RegExp } {
+  const top = join(root, "CLAUDE.md");
+  const nested = join(root, ".claude", "CLAUDE.md");
+  const [path, line] = existsSync(top) || !existsSync(nested) ? [top, "@AGENTS.md"] : [nested, "@../AGENTS.md"];
+  const imports = new RegExp(`^[ \\t]*${line === "@AGENTS.md" ? "@(\\./)?" : "@\\.\\./"}AGENTS\\.md[ \\t]*$\\n?`, "m");
+  const content = read(path);
+  if (content === null) return { path, line, has: false, imports };
+  const agents = join(root, AGENTS);
+  if (existsSync(agents) && realpathSync(path) === realpathSync(agents)) return { path, line, has: true, imports };
+  return { path, line, has: imports.test(content), imports };
+}
+
+/** Makes CLAUDE.md import AGENTS.md: a line added, or the file created holding only that line. */
+function importAgents(root: string, out: Report): void {
+  const { path, line, has } = claudeImport(root);
+  if (has) return;
+  const old = read(path);
+  write(path, old?.trim() ? `${old.replace(/\n+$/, "")}\n\n${line}\n` : `${line}\n`);
+  out[old === null ? "created" : "updated"].push(relative(root, path));
+}
+
+/**
+ * The import is left alone while AGENTS.md exists: it is the project's way to give Claude Code the
+ * same instructions, block or no block, and nothing tells a line wikipoke added from one a person
+ * did. Once AGENTS.md is gone it points at nothing, so it goes, and a CLAUDE.md it was all of with it.
+ */
+function dropDeadImport(root: string, out: Report): void {
+  if (existsSync(join(root, AGENTS))) return;
+  const { path, line, has, imports } = claudeImport(root);
+  const old = read(path);
+  if (old === null || !has) return;
+  const rest = old.replace(imports, "").replace(/\n{3,}/g, "\n\n");
+  if (rest.trim()) write(path, rest);
+  else rmSync(path);
+  out.removed.push(`${relative(root, path)} (${line})`);
 }
 
 /** Installs the named hooks, and the notifier they all run. */

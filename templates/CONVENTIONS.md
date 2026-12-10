@@ -318,6 +318,12 @@ away; `wikipoke check drift` counts them until then.
   that moves shows up as broken links to fix. `[[wikilinks]]` are reported, not followed.
 - Link generously. The check reports pages nothing links to: an orphan page is a page nobody finds.
 - `index.md` groups pages by type; each line is the page's `responsibility`.
+- **Size budgets, only if the project sets them.** The wiki saves tokens while an agent with no
+  memory finds its way in a few reads. A project may hold it to that in `.wikipoke.json`:
+  `{ "budgets": { "index": 4000, "page": 3000, "hops": 2 } }`, sizes in approximate tokens (a
+  quarter of the characters) and `hops` in links from `index.md`. Lint then warns past each.
+  With `hops` set, `index.md` may list areas instead of every page, each area's page linking down
+  to its own, and distance replaces "missing from `index.md`". Without budgets nothing is measured.
 - Language: English. Change this line if the project documents in another language.
 
 ## Writing a page
@@ -330,6 +336,10 @@ away; `wikipoke check drift` counts them until then.
   rejected and logged." Two cases explained together read as one, and an agent answering from the
   page merges them: the page is often all it reads.
 - A page that does not fit in two screens is usually two pages.
+- **A fact lives on one page**: the one whose `sources:` hold the code it is about. Other pages
+  link to it instead of restating it. A default, a limit, a file layout, the order of a flow's
+  steps or what a key means, written out on two pages, is a contradiction waiting to happen: the
+  next pass rewrites the page whose sources moved and leaves the other saying the old thing.
 - When a change **contradicts** what a page claimed, do not overwrite in silence: say what it used
   to be and what changed it, with the SHA. That is the part git tells badly.
 - On a `decision` page the valuable half is **the discarded alternative and why**. If neither the
@@ -395,7 +405,7 @@ left out. Lint and coverage, which `check --against` also runs, still read the c
 
 - **drift**: staleness on both axes, plus the decision notes waiting in `.inbox/` (`pending`),
   which never fail a plain run and are never seen by CI, since the inbox is not committed. Repository: commits since `last_indexed_commit`, minus
-  `.wikipokeignore`. When that commit is gone, because a pass on a branch was squash- or
+  `{{WIKI}}/.wikipokeignore`. When that commit is gone, because a pass on a branch was squash- or
   rebase-merged, it counts from the newest commit that wrote that same checkpoint into
   `.wikipoke-state.json` (the merge itself), and says so beside the `behind` line; JSON gives it as
   `repo.fallback`. A checkpoint no commit wrote, and any in a shallow clone, stays broken. Known
@@ -409,16 +419,17 @@ left out. Lint and coverage, which `check --against` also runs, still read the c
   since the commit that wrote it, with the line it points at now or a note that the cited line
   itself changed: on a stale page, and on a fresh one (`moved`) that was re-stamped without being
   re-pointed. A citation not committed yet counts as current.
-- **coverage**: tracked files no page's `sources` claims, minus `.wikipokeignore`. Resolve a
+- **coverage**: tracked files no page's `sources` claims, minus `{{WIKI}}/.wikipokeignore`. Resolve a
   cluster by writing a page or, when it is out of scope, by ignoring it on purpose. The report ends
   with how many files the ignore list took out, so a rule that hides too much is visible rather
-  than silent. In `.wikipokeignore`, a line starting with `!` brings paths back — which is how a
+  than silent. In `{{WIKI}}/.wikipokeignore`, a line starting with `!` brings paths back — which is how a
   repository whose product is prose keeps its Markdown countable while still ignoring `*.md`.
 - **lint**: required keys, frontmatter a strict YAML parser reads differently (a warning), valid `type` and `confidence`, `synced` is a real commit — a warning rather than an error when `sources_key:` still answers — a well-formed `sources_key`, sources still
   match a tracked file, a source listed under "Never a source", over-broad sources (a whole package, more than half the indexable files, or more than fifty, a page's folders counted together), broken links (body, `related:` and `index.md`),
   citations (`path:line` or a `#L42` link) that now land past the end of a file, on a blank line
   or on a lone closing bracket, a link whose text and line anchor disagree, orphan pages, pages missing from `index.md`, and a warning past 80 pages, where reading
-  `index.md` first stops telling pages apart.
+  `index.md` first stops telling pages apart. With budgets set, also: `index.md` or a page over its
+  size, and a page further from `index.md` than `hops` links.
 
 A plain run fails only on lint errors, a broken wiki. Staleness and coverage are debt. The line on
 the last deep lint pass is information: it fails nothing, not even with `--strict`. Neither does the
@@ -439,7 +450,7 @@ request with `wikipoke hooks add <name>` (`wikipoke hooks` lists them):
 | `git` | `.git/hooks/post-commit` | after each commit, to the person; per clone |
 | `claude` | `.claude/settings.json` | when a Claude Code session starts |
 | `opencode` | `.opencode/plugin/wikipoke.js` | when an OpenCode session starts |
-| `cursor` | `.cursor/rules/wikipoke.mdc` | a rule Cursor reads in every session |
+| `cursor` | `.cursor/rules/wikipoke.mdc` | a rule Grok Build reads in every session, from the folder it kept from Cursor |
 | `agents` | a block in `AGENTS.md` | Codex and any agent that reads `AGENTS.md` |
 | `decisions` | its own block in `AGENTS.md` | not a notifier: asks agents to note decisions in `.inbox/` as they work |
 

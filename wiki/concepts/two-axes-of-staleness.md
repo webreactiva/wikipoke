@@ -6,10 +6,10 @@ sources:
   - src/lib/drift.ts
   - src/lib/lib.ts
   - templates/CONVENTIONS.md
-synced: b8a1e63
-sources_key: 4d43069614ad
+synced: 62459c7
+sources_key: 0a9f0a8e403c
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
 related:
   - ../components/checks.md
   - ../flows/ingest-pass.md
@@ -49,7 +49,7 @@ checked the page's *sources*, not when each number was written, and re-stamping 
 nobody moved made them read as current. With its own clock a skipped pointer stays visible after
 the re-stamp, as a fresh page listed under `moved`.
 
-Both axes measure against the **working tree**, not the last commit (`src/lib/lib.ts:238`): a page is
+Both axes measure against the **working tree**, not the last commit (`src/lib/lib.ts:273`): a page is
 stale the moment its source is edited. `--against <ref>` measures the same two axes on a commit
 instead, for a question about a branch (`0da6c99`). A page with no `sources:` or no `synced:` is on
 neither axis — `drift` puts it in `skipped[]`, because a page with no contract cannot be called fresh.

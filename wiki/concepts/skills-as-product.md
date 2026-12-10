@@ -8,9 +8,9 @@ sources:
   - src/lib/install.ts
   - src/lib/lint.ts
   - src/lib/lib.ts
-synced: b8a1e63
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
-sources_key: 670d38c0f398
+synced: 62459c7
+verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
+sources_key: 4ff681b706a0
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
 related:
   - ../components/skills.md
@@ -70,24 +70,24 @@ the types table.
 
 Issue #5 is the rule with a foot in each world. Telling a re-check apart from a rewrite — which of
 `generated:`/`verified:` a pass stamps — is judgement, so it is prose: the marking paragraph in the
-ingest skill (`templates/skills/wikipoke-ingest/SKILL.md:38`), one line in each of the other three
+ingest skill (`templates/skills/wikipoke-ingest/SKILL.md:39`), one line in each of the other three
 skills, and the four-case table in CONVENTIONS.md (`templates/CONVENTIONS.md:214`). The only `src/`
 change for that issue, `6f2b5f6`, is the deterministic half: 25 lines of lint that check a `{ by, at }`
-trust map's shape (`src/lib/lint.ts:390`).
+trust map's shape (`src/lib/lint.ts:429`).
 
 Issues #3 and #30 are the same split with a hash in the middle. `sources_key:` is a content hash.
-`sourcesKey` computes it (`src/lib/lib.ts:311`), and lint refuses a value of the wrong shape with a
-warning (`KEY_SHAPE`, `src/lib/lib.ts:194`; `src/lib/lint.ts:145`). Hashing is code, because a machine
+`sourcesKey` computes it (`src/lib/lib.ts:346`), and lint refuses a value of the wrong shape with a
+warning (`KEY_SHAPE`, `src/lib/lib.ts:229`; `src/lib/lint.ts:159`). Hashing is code, because a machine
 decides it and no skill can. When a pass copies the key, that it moves only with `synced:`, and what
 a squash-merged page is checked against, is prose: the "Stamp the pages" step of the ingest skill
-(`templates/skills/wikipoke-ingest/SKILL.md:370`) and the `sources_key:` rows of the table in
+(`templates/skills/wikipoke-ingest/SKILL.md:417`) and the `sources_key:` rows of the table in
 CONVENTIONS.md. Drift falls back to the key only when `synced:` names a commit the repository no
 longer has. The key came with `942d6a6` (#3); decision pages took it in `66ee604` (#30).
 
 `b8a1e63` split two features the same way. OKF 0.3 is prose where it is judgement — when a reversed
 decision gets `superseded_by:`, what an OKF reader makes of `sources:`, the index's `title` and
 `description` — in `CONVENTIONS.md` and three skills, and code only for what a machine decides: the
-index's declared version and the values OKF allows for `status` (`src/lib/lint.ts:406`). And
+index's declared version and the values OKF allows for `status` (`src/lib/lint.ts:445`). And
 `wikipoke pages` is code because which pages claim or cite a file is a lookup no skill should do by
 hand, while what an agent does with the answer — keep to a decision or tell the person — is a
 sentence in `wikipoke-implement` and in the hook's own note ([the lookup](../components/pages.md)).
