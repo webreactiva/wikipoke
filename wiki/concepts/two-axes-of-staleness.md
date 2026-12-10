@@ -6,10 +6,10 @@ sources:
   - src/lib/drift.ts
   - src/lib/lib.ts
   - templates/CONVENTIONS.md
-synced: 62459c7
-sources_key: 0a9f0a8e403c
+synced: 0c8c9b0
+sources_key: 6f3a481e8f1f
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
-verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
+verified: { by: claude-code/2.1, at: 2026-12-10T01:15:14Z }
 related:
   - ../components/checks.md
   - ../flows/ingest-pass.md

@@ -10,10 +10,10 @@ sources:
   - templates/skills/wikipoke-decision/SKILL.md
   - src/lib/install.ts
   - src/lib/drift.ts
-synced: 62459c7
-sources_key: 6813a1fab5e1
+synced: 0c8c9b0
+sources_key: bd27afb2c543
 generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
-verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
+verified: { by: claude-code/2.1, at: 2026-12-10T01:15:14Z }
 reversible: true
 related:
   - ./notify-never-write.md
