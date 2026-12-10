@@ -6,8 +6,8 @@ sources:
   - AGENTS.md
   - templates/CONVENTIONS.md
   - src/lib/lint.ts
-synced: 62459c7
-sources_key: c51b53592007
+synced: f0bf770
+sources_key: a41becdf3eed
 decided_by: person
 reversible: true
 related:
@@ -16,7 +16,7 @@ related:
   - ../concepts/schema-lives-in-the-wiki.md
   - ../concepts/two-axes-of-staleness.md
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
-verified: { by: claude-code/2.1, at: 2026-12-10T00:16:03Z }
+verified: { by: claude-code/2.1, at: 2026-12-10T01:12:42Z }
 ---
 
 **Decision.** Every wiki wikipoke writes is an Open Knowledge Format v0.3 bundle, and stays one
