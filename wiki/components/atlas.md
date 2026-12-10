@@ -20,7 +20,7 @@ related:
   - ../decisions/cli-read-only.md
   - ../decisions/own-viewer.md
   - ../concepts/file-ownership.md
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T00:19:47Z }
+generated: { by: claude-code/2.1, at: 2026-12-08T00:19:47Z }
 ---
 
 The atlas is the wiki put in a browser, for people. Besides the installer, it is the one part of

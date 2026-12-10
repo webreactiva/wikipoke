@@ -8,7 +8,7 @@ sources:
   - scripts/build.ts
 synced: 82d6377
 sources_key: 2a9a9e4ef17d
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+generated: { by: claude-code/2.1, at: 2026-12-08T11:57:50Z }
 related:
   - ../flows/install.md
   - ./typescript-two-ways.md

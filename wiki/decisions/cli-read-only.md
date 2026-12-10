@@ -7,7 +7,7 @@ sources:
   - src/bin/wikipoke.ts
 synced: f0bf770
 sources_key: 3a39fc27fad3
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+generated: { by: claude-code/2.1, at: 2026-12-08T11:57:50Z }
 confidence: inferred
 related:
   - ../concepts/skills-as-product.md
