@@ -12,7 +12,7 @@ related:
   - ../components/hooks.md
   - ../components/pages.md
 generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-08T00:19:47Z }
+verified: { by: claude-code/2.1, at: 2026-12-08T00:19:47Z }
 ---
 
 **Decision.** Every hook that runs anything runs the same script, which reports and stops. Writing the wiki always

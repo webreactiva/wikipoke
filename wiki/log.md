@@ -7,6 +7,11 @@
   claim affected. Re-verified: concepts/schema-lives-in-the-wiki, concepts/skills-as-product,
   concepts/two-axes-of-staleness, decisions/capture-decisions, decisions/content-key,
   decisions/okf-keys-unprefixed, decisions/size-budgets, flows/ingest-pass.
+* **wikipoke-ingest**: reconciled the `AGENTS.md` rule of one pull request per issue. It changes no
+  claim; decisions/cli-read-only and decisions/okf-keys-unprefixed, which cite `AGENTS.md`,
+  re-verified.
+* **maintenance**: the `generated:` and `verified:` actors that named a model now name the harness
+  and its version, `claude-code/2.1` (#69), on 13 pages. Times, claims and sources unchanged.
 * **wikipoke-ingest**: reconciled `62459c7`, which names Cursor as Grok Build in the README, the
   `CONVENTIONS.md` hook table and `wikipoke-agents`. The wording changed, no claim did: the hook is
   still `cursor` and the rule still lives in `.cursor/rules/`. Re-verified, sources unchanged in

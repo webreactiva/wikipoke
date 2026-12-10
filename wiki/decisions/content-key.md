@@ -12,7 +12,7 @@ synced: 0c8c9b0
 verified: { by: claude-code/2.1, at: 2026-12-10T01:15:14Z }
 sources_key: 96f560c248eb
 reversible: false
-generated: { by: claude-code/claude-opus-5-5, at: 2026-10-16T07:28:36Z }
+generated: { by: claude-code/2.1, at: 2026-10-16T07:28:36Z }
 related:
   - ./checkpoint-fallback.md
   - ../components/lib.md

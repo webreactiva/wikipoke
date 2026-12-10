@@ -15,7 +15,7 @@ related:
   - ../components/checks.md
   - ../concepts/schema-lives-in-the-wiki.md
   - ../concepts/two-axes-of-staleness.md
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+generated: { by: claude-code/2.1, at: 2026-12-08T11:57:50Z }
 verified: { by: claude-code/2.1, at: 2026-12-10T01:15:14Z }
 ---
 

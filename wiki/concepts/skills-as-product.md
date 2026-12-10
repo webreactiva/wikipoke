@@ -11,7 +11,7 @@ sources:
 synced: 0c8c9b0
 verified: { by: claude-code/2.1, at: 2026-12-10T01:15:14Z }
 sources_key: 4d7a13ff50ec
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-08T11:57:50Z }
+generated: { by: claude-code/2.1, at: 2026-12-08T11:57:50Z }
 related:
   - ../components/skills.md
   - ../decisions/cli-read-only.md

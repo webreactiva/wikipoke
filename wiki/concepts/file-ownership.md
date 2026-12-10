@@ -11,7 +11,7 @@ related:
   - ../components/install.md
   - ../flows/install.md
   - ../decisions/claude-imports-agents.md
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+verified: { by: claude-code/2.1, at: 2026-12-07T23:49:59Z }
 ---
 
 Wikipoke writes into repositories it does not own, so every file it touches falls into one of three
