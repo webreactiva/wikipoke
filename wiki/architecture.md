@@ -8,7 +8,7 @@ sources:
 synced: 82d6377
 sources_key: 02a269cc5170
 generated: { by: claude-code/2.1, at: 2026-12-09T17:04:50Z }
-verified: { by: claude-code/claude-opus-5-5, at: 2026-12-07T23:49:59Z }
+verified: { by: claude-code/2.1, at: 2026-12-07T23:49:59Z }
 ---
 
 Wikipoke is two products in one repository that never touch each other's job. The **skills** are
