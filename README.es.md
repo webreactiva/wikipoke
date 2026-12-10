@@ -143,7 +143,7 @@ Lo que tiene un repositorio una vez instalado wikipoke:
   exportada como web estática; con un grafo de cómo se enlazan las páginas, como dibuja Obsidian un
   vault.
 - 🔔 **Hooks opcionales.** Un aviso tras cada commit o al empezar una sesión del agente, para git,
-  Claude Code, OpenCode, Cursor y `AGENTS.md`. En silencio cuando la wiki está al día, y ninguno la
+  Claude Code, OpenCode, Grok Build (antes Cursor) y `AGENTS.md`. En silencio cuando la wiki está al día, y ninguno la
   escribe nunca.
 - 🧭 **Decisiones apuntadas mientras se toman** (opcional, y la única funcionalidad que cambia cómo
   trabajan los agentes en tu proyecto: [lee esto antes](#5-las-decisiones-detrás-del-código)). Con el
@@ -368,14 +368,14 @@ documentaban en diciembre de 2026 (mueven estas carpetas: revisa el tuyo si una 
 | Claude Code | `.claude/skills/` | `CLAUDE.md`; `AGENTS.md` solo donde no hay `CLAUDE.md`, y por eso `agents` añade un import `@AGENTS.md` | `claude`, `context`, `agents`, `decisions` |
 | Codex CLI | `.agents/skills/` | `AGENTS.md` | `agents`, `decisions` |
 | OpenCode | `.agents/skills/`, `.claude/skills/` | `AGENTS.md` | `opencode`, `context`, `agents`, `decisions` |
-| Cursor | `.agents/skills/`, `.claude/skills/` | `.cursor/rules/`, `AGENTS.md` | `cursor`, `agents`, `decisions` |
+| Grok Build (antes Cursor) | `.agents/skills/`, `.claude/skills/` | `.cursor/rules/`, `AGENTS.md` | `cursor`, `agents`, `decisions` |
 | Gemini CLI | `.agents/skills/` | `GEMINI.md`; `AGENTS.md` si su ajuste `context.fileName` lo incluye | `agents`, `decisions`, con ese ajuste |
 | GitHub Copilot | `.agents/skills/`, `.claude/skills/` | `AGENTS.md`, `.github/copilot-instructions.md` | `agents`, `decisions` |
 | Apps de Claude (claude.ai, escritorio) | una carpeta de skill subida como zip | — | ninguno |
 
 El hook `git` le llega a quien haga commit, con cualquier agente o con ninguno. Las apps de Claude
 pueden cargar una skill, pero no tienen checkout, ni git, ni CLI contra el que ejecutarla, así que
-wikipoke no funciona ahí. Una skill se invoca como `/wikipoke-query` en Claude Code y Cursor y
+wikipoke no funciona ahí. Una skill se invoca como `/wikipoke-query` en Claude Code y Grok Build y
 como `$wikipoke-query` en Codex, y todos los agentes de arriba también la eligen por su descripción
 cuando la petición encaja.
 
@@ -484,7 +484,7 @@ wikipoke hooks remove claude          # take one out
 | `git` | `.git/hooks/post-commit` | tras cada commit, en tu terminal (por clon) |
 | `claude` | una entrada `SessionStart` en `.claude/settings.json`, más las skills de Claude Code | cuando empieza una sesión de Claude Code |
 | `opencode` | `.opencode/plugin/wikipoke.js` | cuando empieza una sesión de OpenCode, una vez por sesión |
-| `cursor` | `.cursor/rules/wikipoke.mdc` | una regla que Cursor lee en cada sesión |
+| `cursor` | `.cursor/rules/wikipoke.mdc` | una regla que Grok Build lee en cada sesión, de la carpeta que conserva de Cursor |
 | `agents` | un bloque delimitado en `AGENTS.md`, que se crea si no existe, y un import `@AGENTS.md` en `CLAUDE.md` | Codex, Claude Code y cualquier agente que lea `AGENTS.md` |
 | `decisions` | su propio bloque en `AGENTS.md`, y `wiki/.inbox/.gitignore` | nunca: pide a los agentes que apunten decisiones mientras trabajan ([caso de uso 5](#5-las-decisiones-detrás-del-código)) |
 | `context` | una entrada `PreToolUse` en `.claude/settings.json`; `.opencode/plugin/wikipoke-context.js` donde el proyecto usa OpenCode | cuando el agente abre o edita un fichero que documenta una página ([abajo](#el-hook-context)) |

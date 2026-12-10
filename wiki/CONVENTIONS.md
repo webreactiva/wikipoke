@@ -450,7 +450,7 @@ request with `wikipoke hooks add <name>` (`wikipoke hooks` lists them):
 | `git` | `.git/hooks/post-commit` | after each commit, to the person; per clone |
 | `claude` | `.claude/settings.json` | when a Claude Code session starts |
 | `opencode` | `.opencode/plugin/wikipoke.js` | when an OpenCode session starts |
-| `cursor` | `.cursor/rules/wikipoke.mdc` | a rule Cursor reads in every session |
+| `cursor` | `.cursor/rules/wikipoke.mdc` | a rule Grok Build reads in every session, from the folder it kept from Cursor |
 | `agents` | a block in `AGENTS.md` | Codex and any agent that reads `AGENTS.md` |
 | `decisions` | its own block in `AGENTS.md` | not a notifier: asks agents to note decisions in `.inbox/` as they work |
 

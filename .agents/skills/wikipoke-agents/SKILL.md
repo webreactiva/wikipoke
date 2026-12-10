@@ -82,7 +82,7 @@ that will go stale, and anything about the wiki.
 
 ## 3. Which files
 
-**One file for every agent.** Codex, OpenCode, Cursor and most other agents read `AGENTS.md`;
+**One file for every agent.** Codex, OpenCode, Grok Build (formerly Cursor) and most other agents read `AGENTS.md`;
 Claude Code reads `CLAUDE.md`, and a `CLAUDE.md` whose only line is `@AGENTS.md` imports the
 other file. So the content goes in `AGENTS.md`, whichever name the person asked for:
 

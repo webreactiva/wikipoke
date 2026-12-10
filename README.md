@@ -138,7 +138,7 @@ What a repository gets once wikipoke is installed:
 - 🗺️ **The atlas.** The wiki in a browser, redrawn live while an agent writes it, or exported as a
   static site; with a graph of how the pages link, the way Obsidian draws a vault.
 - 🔔 **Optional hooks.** A notice after each commit or when an agent session starts, for
-  git, Claude Code, OpenCode, Cursor and `AGENTS.md`. Silent when the wiki is current, and none of
+  git, Claude Code, OpenCode, Grok Build (formerly Cursor) and `AGENTS.md`. Silent when the wiki is current, and none of
   them ever writes it.
 - 🧭 **Decisions caught while they are made** (optional, and the one feature that changes how
   agents work in your project: [read this first](#5-the-decisions-behind-the-code)). With the
@@ -350,14 +350,14 @@ December 2026 (they move these folders: check yours if a skill does not show up)
 | Claude Code | `.claude/skills/` | `CLAUDE.md`; `AGENTS.md` only where no `CLAUDE.md` exists, which is why `agents` adds an `@AGENTS.md` import | `claude`, `context`, `agents`, `decisions` |
 | Codex CLI | `.agents/skills/` | `AGENTS.md` | `agents`, `decisions` |
 | OpenCode | `.agents/skills/`, `.claude/skills/` | `AGENTS.md` | `opencode`, `context`, `agents`, `decisions` |
-| Cursor | `.agents/skills/`, `.claude/skills/` | `.cursor/rules/`, `AGENTS.md` | `cursor`, `agents`, `decisions` |
+| Grok Build (formerly Cursor) | `.agents/skills/`, `.claude/skills/` | `.cursor/rules/`, `AGENTS.md` | `cursor`, `agents`, `decisions` |
 | Gemini CLI | `.agents/skills/` | `GEMINI.md`; `AGENTS.md` once its `context.fileName` setting lists it | `agents`, `decisions`, with that setting |
 | GitHub Copilot | `.agents/skills/`, `.claude/skills/` | `AGENTS.md`, `.github/copilot-instructions.md` | `agents`, `decisions` |
 | Claude apps (claude.ai, desktop) | a skill folder uploaded as a zip | — | none |
 
 The `git` hook reaches whoever commits, in any agent or none. The Claude apps can load a skill, but
 they have no checkout, no git and no CLI to run it against, so wikipoke does not work there. A skill
-is named as `/wikipoke-query` in Claude Code and Cursor and as `$wikipoke-query` in Codex, and every
+is named as `/wikipoke-query` in Claude Code and Grok Build and as `$wikipoke-query` in Codex, and every
 agent above also picks one from its description when the request matches.
 
 Then, in the repository:
@@ -462,7 +462,7 @@ wikipoke hooks remove claude          # take one out
 | `git` | `.git/hooks/post-commit` | after each commit, in your terminal (per clone) |
 | `claude` | a `SessionStart` entry in `.claude/settings.json`, plus the Claude Code skills | when a Claude Code session starts |
 | `opencode` | `.opencode/plugin/wikipoke.js` | when an OpenCode session starts, once per session |
-| `cursor` | `.cursor/rules/wikipoke.mdc` | a rule Cursor reads in every session |
+| `cursor` | `.cursor/rules/wikipoke.mdc` | a rule Grok Build reads in every session, from the folder it kept from Cursor |
 | `agents` | a delimited block in `AGENTS.md`, created if missing, and an `@AGENTS.md` import in `CLAUDE.md` | Codex, Claude Code and any agent that reads `AGENTS.md` |
 | `decisions` | its own block in `AGENTS.md`, and `wiki/.inbox/.gitignore` | never: it asks agents to note decisions as they work ([use case 5](#5-the-decisions-behind-the-code)) |
 | `context` | a `PreToolUse` entry in `.claude/settings.json`; `.opencode/plugin/wikipoke-context.js` where the project uses OpenCode | when the agent opens or edits a file a page documents ([below](#the-context-hook)) |
