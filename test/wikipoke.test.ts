@@ -1915,3 +1915,14 @@ test("the wiki is an OKF 0.3 bundle: index.md declares it, and a reversed decisi
   mark("status: retired\nsuperseded_by: ./queue.md\n");
   assert.match(about("decisions/old-queue"), /unknown `status: retired`[\s\S]*goes with `status: deprecated`/);
 });
+
+test("the project's own release skill is one file in both skill homes, and wikipoke never ships it", () => {
+  const repo = fileURLToPath(new URL("..", import.meta.url));
+  const neutral = readFileSync(join(repo, ".agents/skills/release/SKILL.md"), "utf8");
+  // Claude Code reads only .claude/skills; Codex, OpenCode and the rest read .agents/skills.
+  assert.equal(readFileSync(join(repo, ".claude/skills/release/SKILL.md"), "utf8"), neutral);
+  assert.match(neutral, /^---\nname: release\n/);
+  const files: string[] = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")).files;
+  assert.ok(!files.some((f) => f.startsWith(".agents") || f.startsWith(".claude")));
+  assert.ok(!existsSync(join(repo, "templates/skills/release")));
+});

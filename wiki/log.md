@@ -2,6 +2,9 @@
 
 ## 2026-12-10
 
+* **wikipoke-ingest**: reconciled the `release` skill (#74). It lives in `.agents/skills/` and
+  `.claude/skills/`, which the ignore list keeps out of coverage; `AGENTS.md` gains a line about
+  it. No claim affected. Re-verified: decisions/cli-read-only, decisions/okf-keys-unprefixed.
 * **wikipoke-ingest**: reconciled `ee0add6` (#76): `fromRoot()` resolves linked folders before it
   places a file in the repository, so a path named through a link (macOS's `/var`) gets its pages.
   - components/pages.md: the new claim, and its `src/lib/pages.ts` citations re-pointed.

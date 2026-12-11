@@ -5,14 +5,14 @@ responsibility: Why version 0.2 moved the writing out of the CLI and into the sk
 sources:
   - AGENTS.md
   - src/bin/wikipoke.ts
-synced: f0bf770
-sources_key: 3a39fc27fad3
+synced: bb4b617
+sources_key: 25ba5a599dc8
 generated: { by: claude-code/2.1, at: 2026-12-08T11:57:50Z }
 confidence: inferred
 related:
   - ../concepts/skills-as-product.md
   - ./notify-never-write.md
-verified: { by: claude-code/2.1, at: 2026-12-10T01:12:28Z }
+verified: { by: claude-code/2.1, at: 2026-12-10T09:22:31Z }
 ---
 
 **Decision.** The skills write the wiki — three when 0.2 drew this line; of the six now, four write

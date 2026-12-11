@@ -26,6 +26,8 @@
   with `gh pr create --body-file`, which skips the template.
 - One issue, one branch, one pull request. To review several at once, merge their branches into a
   throwaway branch only to test them together: it is never merged and holds no changes of its own.
+- Releases follow the project's `release` skill (`.agents/skills/release/`, copied as is to
+  `.claude/skills/release/`). It is not shipped: keep it out of `templates/`.
 
 <!-- wikipoke:start · managed by wikipoke: `wikipoke hooks remove agents` takes this block out -->
 ## Code wiki
