@@ -12,6 +12,7 @@ import type { Snapshot } from "../src/atlas/snapshot.ts";
 import { hookStatus } from "../src/lib/install.ts";
 import { DEFAULT_NEVER_SOURCES, neverMatchers, neverSourceHit, parseFrontmatter } from "../src/lib/lib.ts";
 import { DEEP_PASS_DAYS, deepPass, logProblems, yamlProblems } from "../src/lib/lint.ts";
+import { fromRoot } from "../src/lib/pages.ts";
 import { hookChoices } from "../src/lib/setup.ts";
 import { shellFiles } from "../src/lib/shell.ts";
 
@@ -53,6 +54,16 @@ function repo(files: Record<string, string> = {}): string {
 function wikipoke(root: string, ...args: string[]): { code: number | null; out: string } {
   const res = spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: "utf8" });
   return { code: res.status, out: res.stdout + res.stderr };
+}
+
+/**
+ * A PATH with node and the system tools but no wikipoke. Node gets a folder of its own: nvm keeps
+ * every global package's binary beside it, a global or linked wikipoke included.
+ */
+function noCliPath(): string {
+  const bin = mkdtempSync(join(tmpdir(), "wikipoke-bin-"));
+  symlinkSync(process.execPath, join(bin, "node"));
+  return [bin, "/usr/bin", "/bin"].join(":");
 }
 
 interface PageOptions {
@@ -208,7 +219,7 @@ test("the notifier says when it finds no CLI, and runs wikipoke from source in w
   seed(root);
   wikipoke(root, "hooks", "add", "git");
   // No global wikipoke and no node_modules: only the tools the notifier itself needs.
-  const env = { ...process.env, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(":") };
+  const env = { ...process.env, PATH: noCliPath() };
   const notify = (): string => execFileSync("sh", ["wiki/.wikipoke-hook.sh"], { cwd: root, env, encoding: "utf8" });
   assert.match(notify(), /the CLI is not installed here, so the wiki goes unchecked/);
 
@@ -1775,6 +1786,17 @@ test("the context hook names a file's pages once per session, and its decisions 
   assert.equal(garbage.stdout, "");
 });
 
+test("a file named through a linked folder is the same file: git reports the real root", () => {
+  const root = repo();
+  const link = join(mkdtempSync(join(tmpdir(), "wikipoke-link-")), "project");
+  symlinkSync(root, link);
+  const wiki = join(root, "wiki");
+  assert.equal(fromRoot(root, wiki, join(link, "src/billing/invoice.js")), "src/billing/invoice.js");
+  assert.equal(fromRoot(root, wiki, "invoice.js", join(link, "src/billing")), "src/billing/invoice.js", "relative to a linked cwd");
+  assert.equal(fromRoot(root, wiki, join(link, "src/new/file.js")), "src/new/file.js", "a file not created yet");
+  assert.equal(fromRoot(root, wiki, join(link, "wiki/components/billing.md")), null, "a page is still not code");
+});
+
 test("the context hook reads plain shell commands: what they read gets the pages, what they change gets the decisions", () => {
   const root = repo();
   seed(root);
@@ -1840,7 +1862,7 @@ test("hooks add context wires Claude Code before its file tools, and OpenCode on
     cwd: root,
     encoding: "utf8",
     input: JSON.stringify({ tool_name: "Read", tool_input: { file_path: join(root, "src/billing/tax.js") } }),
-    env: { ...process.env, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(":") },
+    env: { ...process.env, PATH: noCliPath() },
   });
   assert.equal(answer, "", "with no CLI to find, context mode says nothing at all");
 
